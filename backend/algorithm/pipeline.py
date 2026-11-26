@@ -147,31 +147,54 @@ def run_full_pipeline(video_path: str, asr_engine=None, education_level: str = N
         # 启动本任务的耗时追踪（落盘到任务输出目录）
         tracker = timing.start_tracking(video_name)
 
-        progress(16, "正在压缩视频（最高 720p / 10 帧）…", "preparing_video")
-        with timing.track("步骤0_视频压缩"):
+        skip_prepare = os.getenv("VIDEO_DEVOUR_SKIP_VIDEO_PREPARE", "").lower() in (
+            "1", "true", "yes"
+        )
+        with timing.track("步骤0_视频准备"):
             source = Path(video_path)
-            if managed_source:
-                # 仅 API 的 uploads 副本可替换。CLI/外部路径始终保留原件。
-                if source.resolve().parent != (runtime_paths.data_root() / "uploads").resolve():
-                    raise ValueError("只允许替换应用 uploads 目录中的视频副本")
-                destination = source.with_suffix('.mp4')
+            if skip_prepare:
+                # 直通模式：不整片重编码，ASR 与精确 seek 抽帧都直接读源文件。
+                # 适合已有 H.264/AAC 封装的发布会录播；可省去 4 小时视频约 15 分钟转码。
+                progress(30, "已跳过全片压缩，使用源视频…", "preparing_video")
+                info = video_handler.probe_video(source)
+                prepared = dict(
+                    path=str(source),
+                    profile="source-passthrough",
+                    original_bytes=source.stat().st_size,
+                    size=source.stat().st_size,
+                    reused=True,
+                    skip_prepare=True,
+                    **info,
+                )
+                logging.info(
+                    "已启用源视频直通（VIDEO_DEVOUR_SKIP_VIDEO_PREPARE），"
+                    "跳过 720p/10fps 全片重编码；关键帧仍会在后续阶段缩放到 720p 以内"
+                )
+                video_path = prepared['path']
             else:
-                destination = Path(main_output_path) / 'processing_video.mp4'
-            prepared = video_handler.prepare_video(
-                source, destination,
-                progress=lambda fraction: progress(
-                    16 + int(14 * fraction), f"视频压缩 {int(fraction * 100)}%（720p / 10 帧）",
-                    "preparing_video"),
-            )
-            video_path = prepared['path']
+                progress(16, "正在压缩视频（最高 720p / 10 帧）…", "preparing_video")
+                if managed_source:
+                    # 仅 API 的 uploads 副本可替换。CLI/外部路径始终保留原件。
+                    if source.resolve().parent != (runtime_paths.data_root() / "uploads").resolve():
+                        raise ValueError("只允许替换应用 uploads 目录中的视频副本")
+                    destination = source.with_suffix('.mp4')
+                else:
+                    destination = Path(main_output_path) / 'processing_video.mp4'
+                prepared = video_handler.prepare_video(
+                    source, destination,
+                    progress=lambda fraction: progress(
+                        16 + int(14 * fraction), f"视频压缩 {int(fraction * 100)}%（720p / 10 帧）",
+                        "preparing_video"),
+                )
+                video_path = prepared['path']
+                if (managed_source and source != destination
+                        and Path(video_path).resolve() != source.resolve()):
+                    # 纯音频直通时 video_path 即源文件本身，不能删除
+                    source.unlink()
             Path(main_output_path, 'media_profile.json').write_text(
                 json.dumps(prepared, ensure_ascii=False, indent=2), encoding='utf-8')
             if media_ready_callback:
                 media_ready_callback(prepared)
-            if (managed_source and source != destination
-                    and Path(video_path).resolve() != source.resolve()):
-                # 纯音频直通时 video_path 即源文件本身，不能删除
-                source.unlink()
 
         progress(30, "正在进行语音识别…", "asr")
         with timing.track("步骤1-2_ASR与数据处理"):

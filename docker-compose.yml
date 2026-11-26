@@ -9,6 +9,7 @@ services:
       HOST: 0.0.0.0
       PORT: 8000
       VIDEO_DEVOUR_DATA_DIR: /app/data
+      VIDEO_DEVOUR_SKIP_VIDEO_PREPARE: "1"
     volumes:
       - ./data:/app/data
     restart: unless-stopped

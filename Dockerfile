@@ -23,8 +23,10 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
 COPY requirements.txt ./
 RUN sed -e 's/browser-cookie3>=1.4.0/browser-cookie3>=0.20.1/' \
         -e 's/modelscope\[audio\]>=1.9.0/modelscope>=1.9.0/' \
+        -e '/^opencv-contrib-python>/d' \
+        -e '/^opencv-python>/d' \
         requirements.txt > requirements.docker.txt \
- && echo "mcp<2" >> requirements.docker.txt \
+ && printf '%s\n' "mcp<2" "opencv-contrib-python-headless>=4.8.0" >> requirements.docker.txt \
  && pip install --no-cache-dir -r requirements.docker.txt
 
 COPY . .
