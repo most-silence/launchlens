@@ -302,7 +302,12 @@ async def health_check():
     asr_mode = settings.get("asr_mode", "offline")
     if asr_mode == "online":
         provider = settings.get("online_asr_provider", "dashscope")
-        key = settings.get("stepfun_api_key") if provider == "stepfun" else settings.get("dashscope_api_key")
+        if provider == "stepfun":
+            key = settings.get("stepfun_api_key")
+        elif provider == "custom":
+            key = settings.get("asr_api_key")
+        else:
+            key = settings.get("dashscope_api_key")
         asr_capability = "available" if key else "unconfigured"
         asr_detail = f"在线识别（{provider}）"
     else:
@@ -337,8 +342,11 @@ class SettingsUpdateRequest(BaseModel):
     asr_mode: Optional[str] = None            # offline | online
     dashscope_api_key: Optional[str] = None
     online_asr_model: Optional[str] = None
-    online_asr_provider: Optional[str] = None   # dashscope | stepfun
+    online_asr_provider: Optional[str] = None   # dashscope | stepfun | custom
     stepfun_api_key: Optional[str] = None
+    asr_api_key: Optional[str] = None
+    asr_api_url: Optional[str] = None
+    asr_model_type: Optional[str] = None
     llm_api_key: Optional[str] = None
     llm_api_url: Optional[str] = None
     llm_model_type: Optional[str] = None
@@ -382,18 +390,20 @@ async def update_app_settings(request: SettingsUpdateRequest):
     updates = {k: v for k, v in dump().items() if v is not None}
     if updates.get("asr_mode") not in (None, "offline", "online"):
         raise HTTPException(status_code=400, detail="asr_mode 仅支持 offline 或 online")
-    if updates.get("online_asr_provider") not in (None, "dashscope", "stepfun"):
-        raise HTTPException(status_code=400, detail="online_asr_provider 仅支持 dashscope 或 stepfun")
+    if updates.get("online_asr_provider") not in (None, "dashscope", "stepfun", "custom"):
+        raise HTTPException(status_code=400, detail="online_asr_provider 仅支持 dashscope、stepfun 或 custom")
     if updates.get("default_education_level") not in (None,) + tuple(settings_store.EDUCATION_LEVELS):
         raise HTTPException(status_code=400, detail="default_education_level 取值非法")
     if updates.get("outline_match_strategy") not in (None, "auto", "semantic", "string"):
         raise HTTPException(status_code=400, detail="outline_match_strategy 仅支持 auto / semantic / string")
 
-    # 切换在线 ASR 提供商时联动模型名：两家模型名不通用，
-    # 残留旧提供商的模型名会导致 "Model not found"（实测）。
-    # 仅当用户未在同一次请求中显式指定模型名时才自动跟随。
+    # 切换在线 ASR 提供商时联动模型名：各家模型名不通用，
+    # 残留旧提供商的模型名会导致 "Model not found"。
+    # custom 走 asr_model_type，其他两家走 online_asr_model。
     provider_update = updates.get("online_asr_provider")
-    if provider_update and not updates.get("online_asr_model"):
+    if provider_update == "custom" and not updates.get("asr_model_type"):
+        updates["asr_model_type"] = settings_store.PROVIDER_DEFAULT_ASR_MODEL["custom"]
+    elif provider_update and provider_update != "custom" and not updates.get("online_asr_model"):
         updates["online_asr_model"] = settings_store.PROVIDER_DEFAULT_ASR_MODEL[provider_update]
 
     old_mode = settings_store.load_settings().get("asr_mode", "offline")

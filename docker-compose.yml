@@ -1,0 +1,14 @@
+services:
+  videodevour:
+    build: .
+    image: videodevour:local
+    container_name: videodevour
+    ports:
+      - "8000:8000"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8000
+      VIDEO_DEVOUR_DATA_DIR: /app/data
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

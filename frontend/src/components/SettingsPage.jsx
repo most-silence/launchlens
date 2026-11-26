@@ -80,6 +80,9 @@ function SettingsPage() {
         online_asr_model: data.online_asr_model,
         online_asr_provider: data.online_asr_provider || 'dashscope',
         stepfun_api_key: data.stepfun_api_key,
+        asr_api_key: data.asr_api_key || '',
+        asr_api_url: data.asr_api_url || '',
+        asr_model_type: data.asr_model_type || 'whisper-large-v3',
 
         llm_api_key: data.llm_api_key,
         llm_api_url: data.llm_api_url,
@@ -372,9 +375,38 @@ function SettingsPage() {
                   >
                     阶跃星辰 StepFun
                   </button>
+                  <button
+                    onClick={() => { setField('online_asr_provider', 'custom'); setField('asr_model_type', form.asr_model_type || 'whisper-large-v3') }}
+                    className={`px-5 py-2 rounded-lg border-2 text-sm font-medium transition ${form.online_asr_provider === 'custom' ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
+                  >
+                    自定义接口（OpenAI 兼容）
+                  </button>
                 </div>
               </div>
-              {form.online_asr_provider === 'stepfun' ? (
+              {form.online_asr_provider === 'custom' ? (
+                <div className="space-y-4">
+                  <div>
+                    <label className={labelClass}>API Key</label>
+                    <input
+                      type="password"
+                      value={form.asr_api_key || ''}
+                      onChange={(e) => setField('asr_api_key', e.target.value)}
+                      placeholder="sk-..."
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>接口地址（Base URL）</label>
+                    <input
+                      type="text"
+                      value={form.asr_api_url || ''}
+                      onChange={(e) => setField('asr_api_url', e.target.value)}
+                      placeholder="https://your-asr.example.com/v1"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+              ) : form.online_asr_provider === 'stepfun' ? (
                 <div>
                   <label className={labelClass}>StepFun API Key</label>
                   <input
@@ -401,11 +433,23 @@ function SettingsPage() {
                 <label className={labelClass}>在线识别模型</label>
                 <input
                   type="text"
-                  value={form.online_asr_model || ''}
-                  onChange={(e) => setField('online_asr_model', e.target.value)}
-                  placeholder={form.online_asr_provider === 'stepfun' ? 'stepaudio-2.5-asr' : 'fun-asr-realtime'}
+                  value={form.online_asr_provider === 'custom' ? (form.asr_model_type || '') : (form.online_asr_model || '')}
+                  onChange={(e) => setField(
+                    form.online_asr_provider === 'custom' ? 'asr_model_type' : 'online_asr_model',
+                    e.target.value,
+                  )}
+                  placeholder={
+                    form.online_asr_provider === 'custom'
+                      ? 'whisper-large-v3'
+                      : form.online_asr_provider === 'stepfun'
+                        ? 'stepaudio-2.5-asr'
+                        : 'fun-asr-realtime'
+                  }
                   className={inputClass}
                 />
+                {form.online_asr_provider === 'custom' && (
+                  <p className="text-xs text-gray-400 mt-1">调用 /audio/transcriptions，优先请求 verbose_json 以获取句级时间戳；不支持时自动回退文本格式并按标点近似分句。</p>
+                )}
                 {form.online_asr_provider === 'stepfun' && (
                   <div className="flex flex-wrap items-center gap-2 mt-2">
                     <span className="text-xs text-gray-400">快捷选择：</span>

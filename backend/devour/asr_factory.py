@@ -4,8 +4,8 @@ ASR 引擎工厂
 
 根据运行时设置（settings.json 中的 asr_mode）创建对应的 ASR 引擎：
 - offline: 本地 FunASR Paraformer V2（需要下载模型，依赖 torch/funasr，按需惰性导入）
-- online:  云端识别，提供商可选 DashScope 或 阶跃星辰 StepFun（零本地模型，
-           音频直接流式上传，不依赖对象存储）
+- online:  云端识别，提供商可选 DashScope、阶跃星辰 StepFun 或自定义
+           OpenAI 兼容 /audio/transcriptions 接口（零本地模型）
 
 两个引擎的 devour_video() 输出格式完全一致，pipeline 无需感知差异。
 """
@@ -55,6 +55,18 @@ def create_asr_engine(mode: str = None):
                     or PROVIDER_DEFAULT_ASR_MODEL["stepfun"],
             )
             logging.info("已创建在线 ASR 引擎（StepFun 阶跃星辰）")
+            return engine
+
+        if provider == "custom":
+            from backend.devour.asr_engine_custom import VideoDevourASRCustom
+
+            engine = VideoDevourASRCustom(
+                api_key=settings.get("asr_api_key") or None,
+                base_url=settings.get("asr_api_url") or None,
+                model=settings.get("asr_model_type")
+                    or PROVIDER_DEFAULT_ASR_MODEL["custom"],
+            )
+            logging.info("已创建在线 ASR 引擎（自定义 OpenAI 兼容接口）")
             return engine
 
         from backend.devour.asr_engine_dashscope import VideoDevourASRDashScope

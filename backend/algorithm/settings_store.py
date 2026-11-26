@@ -36,8 +36,12 @@ DEFAULT_SETTINGS = {
     "asr_mode": "online",
     "dashscope_api_key": "",
     "online_asr_model": "fun-asr-realtime",
-    "online_asr_provider": "dashscope",   # dashscope | stepfun
+    "online_asr_provider": "dashscope",   # dashscope | stepfun | custom
     "stepfun_api_key": "",
+    # 自定义 ASR（OpenAI 兼容 /audio/transcriptions），与 LLM/VLM 配置形式一致
+    "asr_api_key": "",
+    "asr_api_url": "",
+    "asr_model_type": "whisper-large-v3",
     # TTS 语音合成（阶跃星辰 StepFun /audio/speech）：provider 目前仅 stepfun
     "tts_provider": "stepfun",
     "tts_model": "stepaudio-2.5-tts",
@@ -89,6 +93,7 @@ DEFAULT_SETTINGS = {
 PROVIDER_DEFAULT_ASR_MODEL = {
     "dashscope": "fun-asr-realtime",
     "stepfun": "stepaudio-2.5-asr",
+    "custom": "whisper-large-v3",
 }
 
 # 各在线 ASR 提供商可选模型（设置页快捷选项；online_asr_model 仍可自由填写）。
@@ -96,6 +101,7 @@ PROVIDER_DEFAULT_ASR_MODEL = {
 PROVIDER_ASR_MODELS = {
     "dashscope": ["fun-asr-realtime"],
     "stepfun": ["stepaudio-2.5-asr"],   # step_plan 订阅仅含 2.5；audio-3 需开放平台 /v1
+    "custom": ["whisper-large-v3"],     # 自定义服务可自由填写，这里仅给默认值
 }
 
 # 阶跃星辰 TTS 可选模型与音色（设置页快捷选项；均可自由填写）
@@ -155,7 +161,7 @@ def mask_key(value: str) -> str:
 
 
 # 需要脱敏的敏感字段
-_SECRET_KEYS = ("dashscope_api_key", "llm_api_key", "vlm_api_key",
+_SECRET_KEYS = ("dashscope_api_key", "llm_api_key", "vlm_api_key", "asr_api_key",
                 "stepfun_api_key", "wechat_yuanbao_cookie", "wechat_resolver_token",
                 "youtube_cookies", "bilibili_sessdata", "douyin_cookies")
 
@@ -254,6 +260,8 @@ def test_asr_online() -> tuple:
     provider = settings.get("online_asr_provider", "dashscope")
     if provider == "stepfun":
         return _test_asr_stepfun(settings)
+    if provider == "custom":
+        return _test_asr_custom(settings)
     api_key = settings.get("dashscope_api_key")
     if not api_key:
         return False, "未配置 DashScope API Key"
@@ -330,6 +338,43 @@ def _test_asr_stepfun(settings: dict) -> tuple:
         return False, f"StepFun ASR 连接失败: HTTP {resp.status_code} {resp.text[:150]}"
     except Exception as e:
         return False, f"StepFun ASR 测试异常: {e}"
+
+
+def _test_asr_custom(settings: dict) -> tuple:
+    """自定义 ASR 连通性测试：对 OpenAI 兼容 /audio/transcriptions 发一段静音 WAV。"""
+    api_key = settings.get("asr_api_key")
+    base_url = (settings.get("asr_api_url") or "").strip()
+    model = settings.get("asr_model_type") or PROVIDER_DEFAULT_ASR_MODEL["custom"]
+    if not api_key:
+        return False, "未配置自定义 ASR API Key"
+    if not base_url:
+        return False, "未配置自定义 ASR 接口地址"
+    wav_path = None
+    try:
+        from openai import OpenAI
+
+        wav_path = _make_silent_wav(1.0)
+        client = OpenAI(api_key=api_key, base_url=base_url)
+        with open(wav_path, "rb") as fh:
+            try:
+                client.audio.transcriptions.create(
+                    model=model, file=fh, response_format="verbose_json"
+                )
+            except Exception as first_error:
+                # 部分兼容服务不支持 verbose_json，回退到默认文本格式
+                if "response_format" not in str(first_error).lower():
+                    raise
+                fh.seek(0)
+                client.audio.transcriptions.create(model=model, file=fh)
+        return True, f"自定义 ASR 连通正常（模型: {model}）"
+    except Exception as e:
+        return False, f"自定义 ASR 测试异常: {e}"
+    finally:
+        if wav_path:
+            try:
+                os.remove(wav_path)
+            except Exception:
+                pass
 
 
 def _test_openai_compatible(name: str, base_url: str, api_key: str, model: str) -> tuple:
