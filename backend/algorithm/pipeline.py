@@ -128,7 +128,7 @@ def _generate_and_match_outline(processed_dialogue: list, main_output_path: str,
         )
         window_count = len(cards)
         if window_count <= 6:
-            chapter_range = "3-8"
+            chapter_range = "5-8"
         else:
             chapter_range = f"8-{min(30, max(10, window_count))}"
         logging.info(

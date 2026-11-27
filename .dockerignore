@@ -12,4 +12,5 @@ __pycache__
 .env
 data/
 data-test/
+data-ab-*/
 settings.json
