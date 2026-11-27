@@ -344,6 +344,49 @@ def _asr_near(index: list, timestamp_ms: int, max_lines: int = 2, window: float 
     return " ".join(txt for _, txt in chosen)
 
 
+def rewrite_highlights(items: list) -> list:
+    """把每张截图的（OCR 画面文字 + ASR 口播原话）改写成专业亮点转述。
+
+    items: [{"id": str, "theme": str, "ocr": str, "asr": str}]
+    返回同序的亮点文案列表；LLM 不可用时降级为画面文字的规整化描述。
+    """
+    if not items:
+        return []
+    try:
+        from backend.algorithm.llm_handler import LLMHandler
+        llm = LLMHandler()
+        lines = []
+        for i, it in enumerate(items, 1):
+            lines.append(
+                f"{i}. 主题：{it.get('theme', '')}\n"
+                f"   画面文字：{_shorten(it.get('ocr', ''), 120)}\n"
+                f"   口播原话：{_shorten(it.get('asr', ''), 160)}"
+            )
+        prompt = (
+            "你是汽车发布会的产品专家。下面每张截图给出了「画面文字」和「口播原话」，"
+            "请把它们改写成专业、书面、信息完整的亮点转述，供发布会亮点报告使用。\n"
+            "要求：\n"
+            "- 用第三人称客观表述，不出现「我们」「大家」「这个」「那个」等口语词；\n"
+            "- 保留所有具体参数、型号、单位、功能名，不遗漏数字；\n"
+            "- 每条一句话，40-80 字，语句通顺、像产品资料而非逐字转录；\n"
+            "- 严格按输入编号逐条输出，一条一行，格式为「编号. 转述文本」，不要多余解释。\n\n"
+            + "\n".join(lines)
+        )
+        raw = llm.get_response(prompt, system_message="你是专业的汽车产品文案撰写助手。")
+        result = {}
+        for line in (raw or "").splitlines():
+            m = re.match(r"\s*(\d+)\s*[.、．:：]\s*(.+)", line)
+            if m:
+                result[int(m.group(1))] = m.group(2).strip()
+        ordered = [result.get(i, "") for i in range(1, len(items) + 1)]
+        logging.info("亮点专业转述完成：%d/%d 条",
+                     sum(1 for x in ordered if x), len(items))
+        return ordered
+    except Exception as e:
+        logging.warning("亮点专业转述失败，降级为画面文字: %s", e)
+        return []
+
+
 def _shorten(text: str, limit: int = 60) -> str:
     text = re.sub(r"\s+", " ", str(text or "")).strip()
     return text[:limit] + ("…" if len(text) > limit else "")
@@ -361,7 +404,10 @@ def export_highlights_ppt(output_dir: str, themes: list, keyframe_metas: list) -
         logging.warning("python-pptx 不可用，跳过亮点 PPT")
         return ""
 
-    path = str(Path(output_dir) / "highlights.pptx")
+    # 预览面板可能占用同名文件，先写临时名再原子替换
+    tmp_path = str(Path(output_dir) / "highlights.pptx.tmp")
+    final_path = str(Path(output_dir) / "highlights.pptx")
+    path = tmp_path
     prs = Presentation()
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
@@ -424,8 +470,8 @@ def export_highlights_ppt(output_dir: str, themes: list, keyframe_metas: list) -
         )
     add_text(cover, 0.6, y + 0.38, 12.2, 2.4, "\n".join(theme_lines), size=11)
 
-    # ===== 后续每页：主题图文声汇总（每页最多 6 张，超量自动续页）=====
-    PER_PAGE = 9
+    # ===== 收集全部主题的截图，批量做专业亮点转述 =====
+    theme_shots = []  # [(theme, shots, asr_all)]
     for theme in themes[:12]:
         evidence = theme.get("evidence", [])
         shots = []
@@ -452,7 +498,24 @@ def export_highlights_ppt(output_dir: str, themes: list, keyframe_metas: list) -
                         "ocr": str(meta.get("ocr_text") or ""),
                         "asr": _asr_near(asr_index, tms),
                     })
+        theme_shots.append((theme, shots, asr_all))
 
+    rewrite_items = []
+    flat_shots = []
+    for theme, shots, _ in theme_shots:
+        for shot in shots:
+            rewrite_items.append({
+                "theme": theme.get("name", ""),
+                "ocr": shot["ocr"], "asr": shot["asr"],
+            })
+            flat_shots.append(shot)
+    rewritten = rewrite_highlights(rewrite_items)
+    for shot, hl in zip(flat_shots, rewritten):
+        shot["highlight"] = hl or _shorten(shot["ocr"], 48) or _shorten(shot["asr"], 48) or "详见对应原图"
+
+    # ===== 逐主题分页渲染：每页最多 9 张，同主题截图集中 =====
+    PER_PAGE = 9
+    for theme, shots, asr_all in theme_shots:
         pages = [shots[i:i + PER_PAGE] for i in range(0, len(shots), PER_PAGE)] or [[]]
         for page_no, page_shots in enumerate(pages, 1):
             s = prs.slides.add_slide(blank)
@@ -465,9 +528,9 @@ def export_highlights_ppt(output_dir: str, themes: list, keyframe_metas: list) -
             claim = _shorten(theme.get("one_line_claim", ""), 90)
             add_text(s, 0.5, 0.92, 12.3, 0.45, claim, size=12, bold=True)
 
-            cols, thumb_w, thumb_h = 3, 3.9, 1.6
+            cols, thumb_w, thumb_h = 3, 3.9, 1.58
             gap_x, grid_top = 0.25, 1.42
-            cell_h = 1.98
+            cell_h = 2.12
             for i, shot in enumerate(page_shots):
                 image_path = Path(output_dir) / shot["path"]
                 if not image_path.exists():
@@ -480,11 +543,10 @@ def export_highlights_ppt(output_dir: str, themes: list, keyframe_metas: list) -
                                          width=Inches(thumb_w), height=Inches(thumb_h))
                 except Exception:
                     continue
-                caption = (
-                    f"[{shot['ts']}] 图:{_shorten(shot['ocr'], 18)} ｜ 声:{_shorten(shot['asr'], 22)}"
-                )
-                add_text(s, left + 0.05, top + thumb_h + 0.02, thumb_w - 0.1, 0.36,
-                         caption, size=7, color=(70, 70, 70))
+                # 【亮点：专业转述】，时间戳小字置前便于回溯
+                caption = f"[{shot['ts']}] 【亮点：{_shorten(shot['highlight'], 56)}】"
+                add_text(s, left + 0.05, top + thumb_h + 0.02, thumb_w - 0.1, 0.5,
+                         caption, size=6.5, color=(70, 70, 70))
 
             text_top = grid_top + ((len(page_shots) + cols - 1) // cols) * cell_h + 0.02
             if text_top < 7.15 and asr_all and page_no == 1:
@@ -493,6 +555,98 @@ def export_highlights_ppt(output_dir: str, themes: list, keyframe_metas: list) -
 
     prs.save(path)
     return path
+
+def _img_src(output_dir_name: str, rel_path: str) -> str:
+    """把输出目录内的相对路径转成前端可访问的静态 URL。"""
+    if not rel_path:
+        return ""
+    return f"/static/{output_dir_name}/{rel_path}"
+
+
+def _preview_html(title: str, subtitle: str, body_html: str) -> str:
+    """自包含的浅色速览页（含基本样式），供 iframe srcDoc 渲染。"""
+    return f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{{box-sizing:border-box}}body{{margin:0;padding:24px;background:#f6f6f3;color:#1f2937;
+font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}}
+h1{{font-size:22px;margin:0 0 4px}}.sub{{color:#6b7280;font-size:13px;margin-bottom:20px}}
+.theme{{margin:0 0 28px}}h2{{font-size:17px;margin:0 0 4px;color:#18345c}}
+h2 em{{font-size:12px;color:#9ca3af;font-style:normal;font-weight:400}}
+.claim{{font-size:12px;color:#4b5563;margin:0 0 12px}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}}
+.card{{margin:0;background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}}
+.thumb{{width:100%;aspect-ratio:16/9;background:#eef1f5;overflow:hidden}}
+.thumb img{{width:100%;height:100%;object-fit:cover;display:block}}
+figcaption{{padding:8px 10px;font-size:11px;line-height:1.5}}
+figcaption b{{display:block;color:#18345c;font-size:11px}}
+figcaption span{{color:#6b7280;display:block;margin-top:2px}}
+</style></head><body>
+<h1>{title}</h1><div class="sub">{subtitle}</div>{body_html}
+</body></html>"""
+
+
+def build_slides_preview_html(output_dir: str) -> str:
+    """原图报告：全部幻灯片的图片网格速览（供报告页 iframe 展示）。"""
+    slides_path = Path(output_dir) / "slides.json"
+    if not slides_path.exists():
+        return ""
+    try:
+        slides = json.loads(slides_path.read_text(encoding="utf-8"))
+    except Exception:
+        return ""
+    if not slides:
+        return ""
+    name = Path(output_dir).name
+    cards = []
+    for sl in slides:
+        src = _img_src(name, sl.get("path", ""))
+        ocr = _shorten(str(sl.get("ocr_text") or ""), 60)
+        cards.append(
+            '<figure class="card">'
+            f'<div class="thumb"><img loading="lazy" src="{src}" alt="{sl.get("slide_id", "")}"></div>'
+            f'<figcaption><b>{sl.get("slide_id", "")} · {sl.get("timestamp_text", "")}</b>'
+            f'<span>{ocr}</span></figcaption></figure>'
+        )
+    return _preview_html("发布会原图报告", f"共 {len(slides)} 页幻灯片", "".join(cards))
+
+
+def build_highlights_preview_html(output_dir: str) -> str:
+    """亮点报告：按主题聚合的图片版 PPT 速览（供报告页 iframe 展示）。"""
+    threads_path = Path(output_dir) / "theme_threads.json"
+    if not threads_path.exists():
+        return ""
+    try:
+        themes = json.loads(threads_path.read_text(encoding="utf-8"))
+    except Exception:
+        return ""
+    if not themes:
+        return ""
+    name = Path(output_dir).name
+    sections = []
+    for th in themes[:12]:
+        shots = [(e.get("path", ""), e.get("timestamp_text", ""), str(e.get("text") or ""))
+                 for e in th.get("evidence", []) if e.get("type") == "slide" and e.get("path")]
+        if not shots:
+            continue
+        figs = []
+        for path, ts, txt in shots[:9]:
+            src = _img_src(name, path)
+            figs.append(
+                '<figure class="card">'
+                f'<div class="thumb"><img loading="lazy" src="{src}" alt=""></div>'
+                f'<figcaption><b>{ts}</b><span>{_shorten(txt, 40)}</span></figcaption></figure>'
+            )
+        sections.append(
+            '<section class="theme">'
+            f'<h2>{th.get("name", "")} <em>（{th.get("evidence_count", 0)} 条证据）</em></h2>'
+            f'<p class="claim">{_shorten(th.get("one_line_claim", ""), 80)}</p>'
+            f'<div class="grid">{"".join(figs)}</div></section>'
+        )
+    if not sections:
+        return ""
+    return _preview_html("发布会亮点报告", f"共 {len(themes)} 个亮点主题", "".join(sections))
+
 
 def run_postprocess(output_dir: str, video_path: str = None) -> dict:
     """执行全部 P2 后处理，返回产物路径。"""

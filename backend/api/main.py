@@ -1597,6 +1597,18 @@ async def get_task_report(task_id: str):
         except Exception:
             platform = "other"
 
+    # 原图报告 / 亮点报告：图片版速览（供报告页两个新入口 iframe 展示）
+    slides_preview = ""
+    highlights_preview = ""
+    try:
+        from backend.algorithm.postprocess import (
+            build_slides_preview_html, build_highlights_preview_html
+        )
+        slides_preview = build_slides_preview_html(str(output_dir))
+        highlights_preview = build_highlights_preview_html(str(output_dir))
+    except Exception as e:
+        print(f"生成图片速览失败: {e}")
+
     return {
         "task_id": task_id,
         "video_name": video_name,
@@ -1605,12 +1617,76 @@ async def get_task_report(task_id: str):
         "final_report": final_report,
         "detailed_report": detailed_report,
         "transcript": transcript_md,
+        "slides_preview": slides_preview,
+        "highlights_preview": highlights_preview,
         "output_dir": output_dir.name,  # 添加输出目录名称
         "created_at": created_at,
         "source_url": source_url,
         "platform": platform,
         "status": "completed" if (detailed_outline or final_report) else "processing"
     }
+
+
+def _report_display_name(task_id: str) -> str:
+    """下载文件名用的视频名称：用户改过的展示名优先，其次原文件名。"""
+    meta = processing_tasks.get(task_id) or {}
+    name = meta.get("display_name") or meta.get("filename") or ""
+    if name:
+        stem = Path(name).stem
+        return re.sub(r'[\\/:*?"<>|]', "_", stem).strip() or "视频"
+    return "视频"
+
+
+@app.get("/api/task/{task_id}/slides/download")
+async def download_slides_report(task_id: str):
+    """下载原图报告 PDF，文件名：视频名称_原图报告.pdf。"""
+    output_dir = _find_task_output_dir(task_id)
+    if not output_dir:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    pdf = output_dir / "slides.pdf"
+    if not pdf.exists():
+        # 旧任务可能没有，按当前 slides.json 即时补生成
+        try:
+            from backend.algorithm.slide_capture import export_slides_pdf
+            slides = []
+            sj = output_dir / "slides.json"
+            if sj.exists():
+                slides = json.loads(sj.read_text(encoding="utf-8"))
+            if not slides:
+                raise HTTPException(status_code=404, detail="原图报告尚未生成")
+            export_slides_pdf(str(output_dir), slides)
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"原图报告生成失败: {e}")
+    filename = f"{_report_display_name(task_id)}_原图报告.pdf"
+    return FileResponse(
+        path=str(pdf), filename=filename,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
+    )
+
+
+@app.get("/api/task/{task_id}/highlights/download")
+async def download_highlights_report(task_id: str):
+    """下载亮点报告 PPT，文件名：视频名称_亮点报告.pptx。"""
+    output_dir = _find_task_output_dir(task_id)
+    if not output_dir:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    ppt = output_dir / "highlights.pptx"
+    # 正式文件被预览面板占用时，导出会落盘为 .tmp；若它更新则优先用新版
+    pending = output_dir / "highlights.pptx.tmp"
+    if pending.exists() and (not ppt.exists() or pending.stat().st_mtime > ppt.stat().st_mtime):
+        ppt = pending
+    if not ppt.exists():
+        raise HTTPException(status_code=404, detail="亮点报告尚未生成")
+    filename = f"{_report_display_name(task_id)}_亮点报告.pptx"
+    return FileResponse(
+        path=str(ppt), filename=filename,
+        media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
+    )
+
 
 @app.get("/api/reports/{task_id}/{file_type}")
 async def get_report_file(task_id: str, file_type: str):

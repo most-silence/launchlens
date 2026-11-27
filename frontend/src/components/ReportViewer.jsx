@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Clock, FileText, Image, Edit3, LayoutGrid, FileDown, ChevronDown, ArrowUpRight, Check,
-  Timer, Share2, Network, BookOpen, Link2, Zap, Newspaper, Sparkles, ClipboardCheck, Languages, PanelsTopLeft, ImageDown, Send } from "lucide-react";
+  Timer, Share2, Network, BookOpen, Link2, Zap, Newspaper, Sparkles, ClipboardCheck, Languages, PanelsTopLeft, ImageDown, Send, Presentation, Images } from "lucide-react";
 
 const PLATFORM_LABELS = {
   bilibili: "B站",
@@ -360,9 +360,12 @@ const ReportViewer = ({ report, onBack, error, onRetry }) => {
     { key: "outline", label: "图文大纲", icon: Image, content: report.detailed_outline, description: "沿着核心观点，快速回顾视频内容。" },
     { key: "report", label: "精简报告", icon: FileText, content: report.final_report, description: "提炼重点，留下值得记住的内容。" },
     { key: "detailed", label: "详细报告", icon: BookOpen, content: report.detailed_report, description: "高保真知识手册，涉及原文事实处以上标 [N] 标注。" },
+    ...(report.highlights_preview ? [{ key: "highlights", label: "亮点报告", icon: Presentation, content: report.highlights_preview, description: "按亮点主题聚合的图片版 PPT 速览，图文声结合。" }] : []),
     ...(report.transcript ? [{ key: "transcript", label: "原文对照", icon: Languages, content: report.transcript, description: "编号原文与逐句翻译，用于核对主报告中的 [N] 引用。" }] : []),
+    ...(report.slides_preview ? [{ key: "slides", label: "原图报告", icon: Images, content: report.slides_preview, description: "发布会播放过的全部幻灯片，可下载 PDF。" }] : []),
     ...STYLE_TABS.map(t => ({ ...t, content: styles[t.key] })),
   ];
+  const isVisualTab = activeTab === "html" || activeTab === "slides" || activeTab === "highlights";
   const currentTab = tabs.find(tab => tab.key === activeTab);
   // 导出下拉仅列分析报告：衍生文体走各自的下载入口
   const exportTabs = tabs.filter(tab => !STYLE_KEYS.includes(tab.key));
@@ -578,7 +581,19 @@ const ReportViewer = ({ report, onBack, error, onRetry }) => {
               </button>
             ))}
           </div>
-          {isStyleTab ? (
+          {activeTab === "slides" ? (
+            <div className="report-style-tools">
+              <a href={`/api/task/${report.task_id}/slides/download`}
+                 download=""
+                 className="report-tool-button"><FileDown size={15} /> 下载原图报告 PDF</a>
+            </div>
+          ) : activeTab === "highlights" ? (
+            <div className="report-style-tools">
+              <a href={`/api/task/${report.task_id}/highlights/download`}
+                 download=""
+                 className="report-tool-button"><FileDown size={15} /> 下载亮点报告 PPT</a>
+            </div>
+          ) : isStyleTab ? (
             <div className="report-style-tools">
               {activeTab === "html" ? (
                 <>
@@ -612,10 +627,10 @@ const ReportViewer = ({ report, onBack, error, onRetry }) => {
           <article className="report-prose">
             {styleLoading[activeTab] ? (
               <div className="report-empty"><Timer size={28} /><h2>正在生成{currentTab.label}…</h2><p>基于已有报告改写，通常几秒到半分钟。</p></div>
-            ) : activeTab === "html" && currentTab.content ? (
-              // HTML 速读页是自包含单文件页面（含亮暗切换与内嵌关键帧），iframe 原样呈现
+            ) : isVisualTab && currentTab.content ? (
+              // 图片版速览（HTML 速读 / 原图报告 / 亮点报告）：自包含页面，iframe 原样呈现
               <iframe
-                title="HTML 速读页"
+                title={currentTab.label}
                 srcDoc={currentTab.content}
                 className="w-full rounded-lg border border-gray-200 bg-[#f6f6f3]"
                 style={{ height: "78vh" }}

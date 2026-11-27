@@ -10,7 +10,8 @@ sys.path.insert(0, ROOT)
 
 from backend.algorithm.postprocess import (
     build_theme_threads, export_highlights_ppt, export_keyframe_pdf,
-    _extract_config_summary,
+    _extract_config_summary, build_slides_preview_html, build_highlights_preview_html,
+    _preview_html,
 )
 from pptx import Presentation
 
@@ -111,6 +112,29 @@ def test_pdf_footer():
         print("PASS pdf footer")
 
 
+def test_preview_html():
+    with tempfile.TemporaryDirectory() as d:
+        slides = [
+            {"slide_id": "s_001", "path": "slides/s_001.jpg",
+             "timestamp_text": "00:00:05", "ocr_text": "阿维塔06T 19.99万元"},
+        ]
+        with open(os.path.join(d, "slides.json"), "w", encoding="utf-8") as fh:
+            json.dump(slides, fh, ensure_ascii=False)
+        html = build_slides_preview_html(d)
+        assert "/static/" in html and "共 1 页" in html, html[:200]
+
+        themes = [{
+            "name": "安全性能", "one_line_claim": "顶级安全标准", "evidence_count": 1,
+            "evidence": [{"type": "slide", "path": "slides/s_001.jpg",
+                          "timestamp_text": "00:00:05", "text": "安全测试"}],
+        }]
+        with open(os.path.join(d, "theme_threads.json"), "w", encoding="utf-8") as fh:
+            json.dump(themes, fh, ensure_ascii=False)
+        h = build_highlights_preview_html(d)
+        assert "安全性能" in h and "共 1 个亮点主题" in h, h[:200]
+        print("PASS preview html")
+
+
 def test_export_degrades_without_deps():
     with tempfile.TemporaryDirectory() as d:
         assert export_keyframe_pdf(d, []) == ""
@@ -123,5 +147,6 @@ if __name__ == "__main__":
     test_slide_evidence_and_config()
     test_highlights_ppt_layout()
     test_pdf_footer()
+    test_preview_html()
     test_export_degrades_without_deps()
     print("ALL POSTPROCESS TESTS PASSED")
