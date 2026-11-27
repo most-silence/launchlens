@@ -112,6 +112,20 @@ def test_pdf_footer():
         print("PASS pdf footer")
 
 
+def test_slide_capture_reuse():
+    from backend.algorithm.postprocess import run_slide_capture
+    with tempfile.TemporaryDirectory() as d:
+        slides = [{"slide_id": "s_001", "path": "slides/s_001.jpg",
+                   "timestamp_text": "00:00:05", "ocr_text": "测试"}]
+        with open(os.path.join(d, "slides.json"), "w", encoding="utf-8") as fh:
+            json.dump(slides, fh, ensure_ascii=False)
+        # 传入不存在的视频路径：若真的去抓取会失败；复用路径应直接成功
+        stats = run_slide_capture("/nonexistent/video.mp4", d)
+        assert stats.get("reused") is True, stats
+        assert stats.get("slides") == 1, stats
+        print("PASS slide capture reuse")
+
+
 def test_preview_html():
     with tempfile.TemporaryDirectory() as d:
         slides = [
@@ -147,6 +161,7 @@ if __name__ == "__main__":
     test_slide_evidence_and_config()
     test_highlights_ppt_layout()
     test_pdf_footer()
+    test_slide_capture_reuse()
     test_preview_html()
     test_export_degrades_without_deps()
     print("ALL POSTPROCESS TESTS PASSED")

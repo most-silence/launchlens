@@ -128,6 +128,21 @@ function MainApp({ initialView = "upload" }) {
     }
   };
 
+  // 处理中查看实时报告：跳到报告页但保留任务状态，方便返回继续看进度
+  const handleOpenLiveReport = async () => {
+    if (!currentTask) return;
+    try {
+      const detailedReport = await getTaskReport(currentTask);
+      setSelectedReport(detailedReport);
+      setReportError(null);
+      setCurrentView("report");
+      navigate(`/report/${currentTask}`);
+    } catch (error) {
+      console.error('获取实时报告失败:', error);
+      alert('暂时无法读取报告，请稍后重试：' + (error.message || ''));
+    }
+  };
+
   const handleViewReport = async (report) => {
     try {
       // 获取详细的报告数据
@@ -232,6 +247,7 @@ function MainApp({ initialView = "upload" }) {
                 taskId={currentTask}
                 onComplete={handleProcessingComplete}
                 onCancel={handleBackToUpload}
+                onOpenLiveReport={handleOpenLiveReport}
               />
             </motion.div>
           )}
@@ -244,7 +260,9 @@ function MainApp({ initialView = "upload" }) {
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3 }}
             >
-              <ReportViewer report={selectedReport} onBack={handleViewHistory} error={reportError} onRetry={() => setReportRetry(value => value + 1)} />
+              <ReportViewer report={selectedReport} liveTaskId={currentTask}
+                onBack={currentTask ? handleBackToProcessing : handleViewHistory}
+                error={reportError} onRetry={() => setReportRetry(value => value + 1)} />
             </motion.div>
           )}
 

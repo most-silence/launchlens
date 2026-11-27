@@ -648,20 +648,43 @@ def build_highlights_preview_html(output_dir: str) -> str:
     return _preview_html("发布会亮点报告", f"共 {len(themes)} 个亮点主题", "".join(sections))
 
 
+def slide_capture_enabled() -> bool:
+    return os.getenv("VIDEO_DEVOUR_SLIDE_CAPTURE", "").lower() in ("1", "true", "yes")
+
+
+def run_slide_capture(video_path: str, output_dir: str, force: bool = False) -> dict:
+    """抓取全部幻灯片并导出 PDF。幂等：已有 slides.json 时默认复用。
+
+    可被后台线程在 ASR 阶段提前调用；postprocess 兜底再调一次时也只会复用，
+    不会重复解码视频。
+    """
+    slides_path = Path(output_dir) / "slides.json"
+    if not force and slides_path.exists():
+        try:
+            slides = json.loads(slides_path.read_text(encoding="utf-8"))
+            if slides:
+                from backend.algorithm.slide_capture import export_slides_pdf
+                return {"slides": len(slides), "reused": True,
+                        "pdf": export_slides_pdf(output_dir, slides)}
+        except Exception as e:
+            logging.warning("复用 slides.json 失败，将重新抓取: %s", e)
+    from backend.algorithm.slide_capture import capture_slides, export_slides_pdf
+    stats = capture_slides(video_path, output_dir)
+    slides = []
+    if slides_path.exists():
+        slides = json.loads(slides_path.read_text(encoding="utf-8"))
+    stats["pdf"] = export_slides_pdf(output_dir, slides)
+    return stats
+
+
 def run_postprocess(output_dir: str, video_path: str = None) -> dict:
     """执行全部 P2 后处理，返回产物路径。"""
     slide_stats = {}
     with timing.track("步骤13-15_P2后处理", category="postprocess"):
-        # 幻灯片抓取：播放过的每一页 PPT（可开关，失败不影响主流程）
-        if video_path and os.getenv("VIDEO_DEVOUR_SLIDE_CAPTURE", "").lower() in ("1", "true", "yes"):
+        # 幻灯片抓取：正常由 pipeline 提前并行完成；这里仅兜底（幂等复用）
+        if video_path and slide_capture_enabled():
             try:
-                from backend.algorithm.slide_capture import capture_slides, export_slides_pdf
-                slide_stats = capture_slides(video_path, output_dir)
-                slides = []
-                slides_path = Path(output_dir) / "slides.json"
-                if slides_path.exists():
-                    slides = json.loads(slides_path.read_text(encoding="utf-8"))
-                slide_stats["pdf"] = export_slides_pdf(output_dir, slides)
+                slide_stats = run_slide_capture(video_path, output_dir)
             except Exception as e:
                 logging.error("幻灯片抓取失败，不影响其余产物: %s", e, exc_info=True)
                 slide_stats = {"error": str(e)}

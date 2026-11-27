@@ -5,6 +5,7 @@ This module contains the core pipeline logic for processing videos.
 import logging
 import os
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 from backend.runtime import paths as runtime_paths
@@ -21,7 +22,7 @@ import backend.algorithm.image_processor as image_processor
 import backend.algorithm.config as config
 from backend.algorithm import timing
 from backend.algorithm.window_cards import build_window_cards, expand_matched_data
-from backend.algorithm.postprocess import run_postprocess
+from backend.algorithm.postprocess import run_postprocess, slide_capture_enabled
 
 def _setup_environment(video_path: str):
     """Initializes directories and logging for a new pipeline run."""
@@ -157,6 +158,18 @@ def _generate_and_match_outline(processed_dialogue: list, main_output_path: str,
         matched_data = matched
     return matched_data, headings_with_level, headings, outline
 
+def _background_slide_capture(video_path: str, output_dir: str) -> dict:
+    """后台线程入口：抓全部幻灯片 + 导出 PDF，失败不抛出（由调用方读结果）。"""
+    try:
+        from backend.algorithm.postprocess import run_slide_capture
+        stats = run_slide_capture(video_path, output_dir)
+        logging.info("后台幻灯片抓取完成: %s", stats)
+        return stats
+    except Exception as e:
+        logging.error("后台幻灯片抓取失败: %s", e, exc_info=True)
+        return {"error": str(e)}
+
+
 def run_full_pipeline(video_path: str, asr_engine=None, education_level: str = None,
                       progress_callback=None, media_ready_callback=None, managed_source=False,
                       fast_mode: bool = False):
@@ -166,6 +179,7 @@ def run_full_pipeline(video_path: str, asr_engine=None, education_level: str = N
     """
     tracker = None
     main_output_path = None
+    slide_executor = None
 
     def progress(percent, message, stage):
         if progress_callback:
@@ -233,6 +247,22 @@ def run_full_pipeline(video_path: str, asr_engine=None, education_level: str = N
             if media_ready_callback:
                 media_ready_callback(prepared)
 
+        # 幻灯片抓取只依赖视频文件，与 ASR / 大纲 / 关键帧均无关。
+        # 提前到此处并后台并行，避免排到流程末尾串行执行（4h 可省约 15 分钟）。
+        slide_future = None
+        slide_executor = None
+        # 纯音频 / 极速模式无画面需求；其余（含源视频直通）均可并行抓取
+        if slide_capture_enabled() and not fast_mode and not prepared.get('audio_only'):
+            try:
+                slide_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="slides")
+                slide_future = slide_executor.submit(
+                    _background_slide_capture, video_path, main_output_path
+                )
+                logging.info("幻灯片抓取已在后台与 ASR 并行启动")
+            except Exception as e:
+                logging.warning("后台幻灯片抓取启动失败，将由后处理兜底: %s", e)
+                slide_future = None
+
         progress(30, "正在进行语音识别…", "asr")
         with timing.track("步骤1-2_ASR与数据处理"):
             processed_dialogue = _run_asr_and_process(video_path, video_name, main_output_path, asr_engine)
@@ -245,6 +275,19 @@ def run_full_pipeline(video_path: str, asr_engine=None, education_level: str = N
         _run_report_stages(processed_dialogue, main_output_path, education_level, progress,
                            skip_frames=skip_frames, skip_label=skip_label,
                            video_path=video_path, prepared=prepared)
+
+        # 后台幻灯片任务：报告阶段通常已跑完此刻，等待并落盘结果供状态接口读取
+        slide_stats = {}
+        if slide_future is not None:
+            try:
+                slide_stats = slide_future.result()
+                Path(main_output_path, "slide_capture_status.json").write_text(
+                    json.dumps(slide_stats, ensure_ascii=False, indent=2), encoding="utf-8")
+            except Exception as e:
+                logging.warning("后台幻灯片任务结果读取失败: %s", e)
+            finally:
+                if slide_executor:
+                    slide_executor.shutdown(wait=False)
 
         if os.getenv("VIDEO_DEVOUR_P2_EXPORT", "").lower() in ("1", "true", "yes") and not skip_frames:
             try:
@@ -270,6 +313,12 @@ def run_full_pipeline(video_path: str, asr_engine=None, education_level: str = N
         raise
 
     finally:
+        # 异常路径兜底：确保后台幻灯片线程不泄漏（正常路径已 shutdown）
+        try:
+            if slide_executor is not None:
+                slide_executor.shutdown(wait=False)
+        except Exception:
+            pass
         if tracker is not None and main_output_path:
             tracker.write_reports(main_output_path)
 

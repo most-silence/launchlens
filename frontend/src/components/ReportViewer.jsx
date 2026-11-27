@@ -20,7 +20,7 @@ const STYLE_TABS = [
 ];
 const STYLE_KEYS = STYLE_TABS.map(t => t.key);
 import { generateCard, generateMindmap, generateKnowledgeGraph } from "../api/settingsService";
-import { getWechatMpStatus, publishToWechatMp } from "../api/videoService";
+import { getWechatMpStatus, publishToWechatMp, getTaskReport, getTaskStatus } from "../api/videoService";
 import { triggerDownload, openExternal } from "../utils/helpers";
 import { useConfigGate } from "./ConfigGateProvider";
 import QuizPanel from "./QuizPanel";
@@ -29,7 +29,7 @@ import remarkGfm from 'remark-gfm';
 import { mermaidMarkdownComponents } from './MermaidBlock';
 
 
-const ReportViewer = ({ report, onBack, error, onRetry }) => {
+const ReportViewer = ({ report, onBack, error, onRetry, liveTaskId = null }) => {
   // 配置引导：生成类操作（衍生文体/思维导图/知识图谱/学习卡片）在缺 LLM 时先弹引导
   const { guardConfig } = useConfigGate();
   const [activeTab, setActiveTab] = useState("outline");
@@ -47,6 +47,27 @@ const ReportViewer = ({ report, onBack, error, onRetry }) => {
   const [styleLoading, setStyleLoading] = useState({});
   // 在途请求集合：state 更新是异步的，用 ref 防止同一 scope 被重复触发
   const styleInFlight = useRef(new Set());
+
+  // 处理中实时报告：定时拉取最新内容 + 各 Tab 就绪状态
+  const [reportReady, setReportReady] = useState(null);
+  const [liveContent, setLiveContent] = useState(null);
+  useEffect(() => {
+    if (!liveTaskId) { setReportReady(null); return; }
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const [status, fresh] = await Promise.all([
+          getTaskStatus(liveTaskId), getTaskReport(liveTaskId)
+        ]);
+        if (cancelled) return;
+        setReportReady(status.available_reports || null);
+        if (fresh) setLiveContent(fresh);
+      } catch (e) { /* 处理中短暂失败忽略，下轮重试 */ }
+    };
+    refresh();
+    const timer = setInterval(refresh, 5000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [liveTaskId]);
 
   // 读取服务端已持久化的文体正文；不存在返回 null
   const readStyle = async (scope) => {
@@ -356,13 +377,16 @@ const ReportViewer = ({ report, onBack, error, onRetry }) => {
     window.location.href = editorUrl;
   };
 
+  // live 模式下用轮询到的最新内容覆盖初始快照
+  const effectiveReport = liveContent || report;
+
   const tabs = [
-    { key: "outline", label: "图文大纲", icon: Image, content: report.detailed_outline, description: "沿着核心观点，快速回顾视频内容。" },
-    { key: "report", label: "精简报告", icon: FileText, content: report.final_report, description: "提炼重点，留下值得记住的内容。" },
-    { key: "detailed", label: "详细报告", icon: BookOpen, content: report.detailed_report, description: "高保真知识手册，涉及原文事实处以上标 [N] 标注。" },
-    ...(report.highlights_preview ? [{ key: "highlights", label: "亮点报告", icon: Presentation, content: report.highlights_preview, description: "按亮点主题聚合的图片版 PPT 速览，图文声结合。" }] : []),
-    ...(report.transcript ? [{ key: "transcript", label: "原文对照", icon: Languages, content: report.transcript, description: "编号原文与逐句翻译，用于核对主报告中的 [N] 引用。" }] : []),
-    ...(report.slides_preview ? [{ key: "slides", label: "原图报告", icon: Images, content: report.slides_preview, description: "发布会播放过的全部幻灯片，可下载 PDF。" }] : []),
+    { key: "outline", label: "图文大纲", icon: Image, content: effectiveReport.detailed_outline, description: "沿着核心观点，快速回顾视频内容。" },
+    { key: "report", label: "精简报告", icon: FileText, content: effectiveReport.final_report, description: "提炼重点，留下值得记住的内容。" },
+    { key: "detailed", label: "详细报告", icon: BookOpen, content: effectiveReport.detailed_report, description: "高保真知识手册，涉及原文事实处以上标 [N] 标注。" },
+    ...(effectiveReport.highlights_preview || (liveTaskId && reportReady) ? [{ key: "highlights", label: "亮点报告", icon: Presentation, content: effectiveReport.highlights_preview, description: "按亮点主题聚合的图片版 PPT 速览，图文声结合。" }] : []),
+    ...(effectiveReport.transcript ? [{ key: "transcript", label: "原文对照", icon: Languages, content: effectiveReport.transcript, description: "编号原文与逐句翻译，用于核对主报告中的 [N] 引用。" }] : []),
+    ...(effectiveReport.slides_preview || (liveTaskId && reportReady) ? [{ key: "slides", label: "原图报告", icon: Images, content: effectiveReport.slides_preview, description: "发布会播放过的全部幻灯片，可下载 PDF。" }] : []),
     ...STYLE_TABS.map(t => ({ ...t, content: styles[t.key] })),
   ];
   const isVisualTab = activeTab === "html" || activeTab === "slides" || activeTab === "highlights";
@@ -378,7 +402,7 @@ const ReportViewer = ({ report, onBack, error, onRetry }) => {
     <div className="report-page">
       <div className="report-navigation">
         <button onClick={onBack} className="report-back"><ArrowLeft size={16} /> 返回处理记录</button>
-        <span className="report-complete"><Check size={13} /> 已完成解析</span>
+        <span className="report-complete">{liveTaskId ? <><Timer size={13} /> 实时更新中</> : <><Check size={13} /> 已完成解析</>}</span>
       </div>
 
       <header className="report-heading">
@@ -574,6 +598,9 @@ const ReportViewer = ({ report, onBack, error, onRetry }) => {
                 aria-controls="report-content" tabIndex={activeTab === key ? 0 : -1}
                 onClick={() => pickTab(key)}>
                 <Icon size={16} /><span>{label}</span>
+                {liveTaskId && reportReady && reportReady[key] === false && (
+                  <em className="report-tab-pending">生成中</em>
+                )}
                 {STYLE_KEYS.includes(key) && styles[key] === undefined && !styleLoading[key] && (
                   <em className="report-tab-pending">生成</em>
                 )}
@@ -636,7 +663,7 @@ const ReportViewer = ({ report, onBack, error, onRetry }) => {
                 style={{ height: "78vh" }}
               />
             ) : currentTab.content ? renderMarkdown(currentTab.content) : (
-              <div className="report-empty"><FileText size={28} /><h2>暂时没有{currentTab.label}</h2><p>该任务尚未生成这份内容，可以先查看其他报告。</p></div>
+              <div className="report-empty"><Timer size={28} /><h2>{liveTaskId ? `${currentTab.label}生成中…` : `暂时没有${currentTab.label}`}</h2><p>{liveTaskId ? "处理仍在进行，本页每 5 秒自动刷新，完成后自动显示。" : "该任务尚未生成这份内容，可以先查看其他报告。"}</p></div>
             )}
           </article>
           <footer className="report-reading-footer"><span>VideoDevour</span><span>从视频中汲取知识，让思考持续生长。</span></footer>

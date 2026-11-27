@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { Loader2, CheckCircle, XCircle, Clock } from 'lucide-react'
+import { Loader2, CheckCircle, XCircle, Clock, FileText } from 'lucide-react'
 import { getTaskStatus } from '../api/videoService'
 
 const PROCESSING_STAGES = [
@@ -16,13 +16,14 @@ const PROCESSING_STAGES = [
   { key: 'completed', label: '完成', icon: '✅' }
 ]
 
-function ProcessingStatus({ taskId, onComplete, onCancel }) {
+function ProcessingStatus({ taskId, onComplete, onCancel, onOpenLiveReport }) {
   const [status, setStatus] = useState({
     stage: 'uploading',
     progress: 0,
     message: '正在处理...',
     error: null
   })
+  const [readyReports, setReadyReports] = useState([])
   const [elapsedTime, setElapsedTime] = useState(0)
 
   useEffect(() => {
@@ -56,6 +57,8 @@ function ProcessingStatus({ taskId, onComplete, onCancel }) {
       try {
         const result = await getTaskStatus(taskId)
         setStatus(result)
+        const available = result.available_reports || {}
+        setReadyReports(Object.keys(available).filter(key => available[key]))
 
         if (result.stage === 'completed') {
           onComplete(result.report)
@@ -196,7 +199,7 @@ function ProcessingStatus({ taskId, onComplete, onCancel }) {
         </div>
 
         {/* 操作按钮 */}
-        <div className="mt-8 flex justify-center">
+        <div className="mt-8 flex justify-center gap-4">
           {isError && (
             <motion.button
               onClick={onCancel}
@@ -205,6 +208,17 @@ function ProcessingStatus({ taskId, onComplete, onCancel }) {
               whileTap={{ scale: 0.95 }}
             >
               返回重试
+            </motion.button>
+          )}
+          {!isError && !isCompleted && onOpenLiveReport && readyReports.length > 0 && (
+            <motion.button
+              onClick={onOpenLiveReport}
+              className="px-6 py-3 bg-primary-600 text-white rounded-lg font-semibold hover:bg-primary-700 transition-colors flex items-center gap-2"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              <FileText className="w-5 h-5" />
+              查看实时报告（{readyReports.length} 份已就绪）
             </motion.button>
           )}
         </div>

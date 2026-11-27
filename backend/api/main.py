@@ -270,6 +270,8 @@ class TaskStatus(BaseModel):
     filename: Optional[str] = None
     error: Optional[str] = None
     created_at: str
+    # 处理中即可读：各报告是否已落盘且非空，供前端边做边显示
+    available_reports: Optional[dict] = None
 
 class UploadResponse(BaseModel):
     task_id: str
@@ -1420,7 +1422,43 @@ async def get_task_status(task_id: str):
         raise HTTPException(status_code=404, detail="任务不存在")
     
     task = processing_tasks[task_id]
-    return TaskStatus(**task)
+    payload = dict(task)
+    payload["available_reports"] = _available_reports(task_id)
+    return TaskStatus(**payload)
+
+# 报告 Tab key -> 判定文件（任一存在且非空即视为已生成）
+_REPORT_READY_FILES = {
+    "outline": ("detailed_outline.md",),
+    "report": ("final_report.md",),
+    "detailed": ("detailed_report.md",),
+    "transcript": ("transcript.md",),
+    "slides": ("slides.json", "slides.pdf"),
+    "highlights": ("theme_threads.json", "highlights.pptx"),
+    "html": ("speedread.html",),
+}
+
+
+def _available_reports(task_id: str) -> dict:
+    """扫描任务输出目录，返回各报告是否已就绪（处理中也可读）。"""
+    output_dir = _find_task_output_dir(task_id)
+    ready = {key: False for key in _REPORT_READY_FILES}
+    if not output_dir:
+        return ready
+    slides = output_dir / "slides.json"
+    for key, names in _REPORT_READY_FILES.items():
+        for name in names:
+            path = output_dir / name
+            if path.exists() and path.stat().st_size > 0:
+                if name == "slides.json":
+                    try:
+                        entries = json.loads(path.read_text(encoding="utf-8"))
+                        if not entries:
+                            continue
+                    except Exception:
+                        continue
+                ready[key] = True
+                break
+    return ready
 
 @app.get("/api/task/{task_id}/result")
 async def get_task_result(task_id: str):
