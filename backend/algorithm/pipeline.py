@@ -20,6 +20,7 @@ import backend.algorithm.video_handler as video_handler
 import backend.algorithm.image_processor as image_processor
 import backend.algorithm.config as config
 from backend.algorithm import timing
+from backend.algorithm.window_cards import build_window_cards, expand_matched_data
 
 def _setup_environment(video_path: str):
     """Initializes directories and logging for a new pipeline run."""
@@ -103,21 +104,56 @@ def _resolve_use_semantic() -> bool:
 
 
 def _generate_and_match_outline(processed_dialogue: list, main_output_path: str, education_level: str = None):
-    """Generates an outline and matches dialogue chunks to its headings."""
+    """Generates an outline and matches dialogue chunks to its headings.
+
+    VIDEO_DEVOUR_HIERARCHICAL_SUMMARY=1 时先生成窗口卡片，用卡片做大纲，
+    再把章节边界映射回原始 ASR 块；否则保持原有一次性大纲行为。
+    """
     logging.info("--- 步骤 2, 3, 4: 生成大纲并匹配文本块 ---")
     llm = LLMHandler(education_level=education_level)
-    outline = llm.get_outline(processed_dialogue)
+    hierarchical = os.getenv("VIDEO_DEVOUR_HIERARCHICAL_SUMMARY", "").lower() in (
+        "1", "true", "yes"
+    )
+    outline_input = processed_dialogue
+    chapter_range = None
+
+    if hierarchical and len(processed_dialogue) > 12:
+        window_seconds = int(os.getenv("VIDEO_DEVOUR_WINDOW_CARD_SECONDS", "600") or 600)
+        with timing.track("步骤2a_窗口卡片生成", category="llm"):
+            cards, outline_input = build_window_cards(
+                processed_dialogue, llm, window_seconds=window_seconds, max_workers=3
+            )
+        Path(main_output_path, "window_cards.json").write_text(
+            json.dumps(cards, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        window_count = len(cards)
+        if window_count <= 6:
+            chapter_range = "3-8"
+        else:
+            chapter_range = f"8-{min(30, max(10, window_count))}"
+        logging.info(
+            "分层摘要已启用：%s 个窗口卡片，大纲章节范围 %s", window_count, chapter_range
+        )
+    elif hierarchical:
+        logging.info("字幕块不足 12 个，分层摘要回退到一次性大纲")
+
+    outline = llm.get_outline(outline_input, chapter_range=chapter_range)
     outline_handler.save_outline(outline, output_dir=main_output_path)
-    
+
     headings_with_level = outline_handler.parse_headings_from_outline(outline)
     if not headings_with_level:
         logging.warning("在大纲中未找到标题，跳过匹配。")
         return None, None, None, None
-    
+
     headings = [title for level, title in headings_with_level]
-    matched_data = align_outline_chunks(
-        outline, processed_dialogue, getattr(llm, "chapter_starts", None)
+    matched = align_outline_chunks(
+        outline, outline_input, getattr(llm, "chapter_starts", None)
     )
+    if hierarchical and len(processed_dialogue) > 12:
+        matched_data = expand_matched_data(matched, cards, processed_dialogue)
+        logging.info("章节边界已从窗口卡片映射回原始 ASR 块")
+    else:
+        matched_data = matched
     return matched_data, headings_with_level, headings, outline
 
 def run_full_pipeline(video_path: str, asr_engine=None, education_level: str = None,

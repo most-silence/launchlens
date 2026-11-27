@@ -101,11 +101,17 @@ class LLMHandler:
                 time.sleep(delay)
         raise last_error
 
-    def _generate_llm_prompt(self, chunked_dialogue):
+    def _generate_llm_prompt(self, chunked_dialogue, chapter_range=None):
         """
         Generates a complete prompt for the LLM to create an outline.
+        chapter_range: 可选，覆盖默认的“3-8 个二级标题”约束，用于窗口卡片模式。
         """
         logging.info("正在生成LLM大纲任务的prompt...")
+        chapter_rule = (
+            f"{chapter_range} 个二级标题"
+            if chapter_range
+            else "3-8 个二级标题"
+        )
         prompt_header = (
             f"{CHINESE_OUTPUT_RULE}\n\n"
             "请根据以下视频字幕转写文本，生成一份结构清晰的 Markdown 文档大纲。\n\n"
@@ -114,7 +120,7 @@ class LLMHandler:
             "请理解意图后归纳，不要照抄原话，也不要凭空补充原文没有的内容。\n\n"
             "【结构要求】\n"
             "1. 只有一个一级标题（`#`），作为整份内容的主题名，不超过 20 字。\n"
-            "2. 一级标题下用 3-8 个二级标题（`##`）按原视频时间顺序划分内容板块，标题不得重复，标题为**名词性短语**，"
+            f"2. 一级标题下用 {chapter_rule}（`##`）按原视频时间顺序划分内容板块，标题不得重复，标题为**名词性短语**，"
             "长度 4-16 字，不使用问句、不使用「我们」「你们」等口语词。\n"
             "3. 每个二级标题下的正文：先写 2-4 句连贯的概述段落（说明该板块讲了什么），"
             "再按需补充 0-3 条要点（用 `-` 开头），要点要具体、含关键数据或结论。\n"
@@ -157,14 +163,15 @@ class LLMHandler:
         logging.info("LLM prompt生成完毕。")
         return final_prompt
 
-    def get_outline(self, chunked_dialogue):
+    def get_outline(self, chunked_dialogue, chapter_range=None):
         """
         Takes chunked dialogue and returns a Markdown outline from the LLM.
+        chapter_range: 可选，覆盖默认章节数约束，用于窗口卡片模式。
         """
         logging.info("正在调用 LLM 生成大纲...")
         # 同一个 handler 可以重复使用；失败时不能复用上次任务的章节边界。
         self.chapter_starts = None
-        prompt = self._generate_llm_prompt(chunked_dialogue)
+        prompt = self._generate_llm_prompt(chunked_dialogue, chapter_range=chapter_range)
         try:
             assistant_sys_msg = ("你是一位专业的内容架构师，擅长把口语化视频转写整理成结构清晰的 Markdown 大纲。"
                                 "输出必须严格遵循用户给定的层级与格式规范：单一一级标题 + 名词性二级标题，"
