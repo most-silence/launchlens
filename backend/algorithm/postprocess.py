@@ -194,7 +194,7 @@ def _theme_scores(text: str) -> dict:
 
 
 def build_theme_threads(output_dir: str, keyframe_metas: list = None) -> list:
-    """基于窗口卡片与关键帧元数据生成跨章节亮点线索。"""
+    """基于窗口卡片、关键帧与全部幻灯片生成跨章节亮点线索。"""
     keyframe_metas = keyframe_metas if keyframe_metas is not None else []
     cards_path = Path(output_dir) / "window_cards.json"
     cards = []
@@ -238,6 +238,27 @@ def build_theme_threads(output_dir: str, keyframe_metas: list = None) -> list:
                 "filename": meta.get("filename", ""),
                 "text": str(meta.get("ocr_text") or "")[:240],
                 "confidence": 0.9 if score > 1 else 0.7,
+            })
+
+    # 全部幻灯片：按 OCR 文字归入主题，作为亮点截图来源
+    slides_path = Path(output_dir) / "slides.json"
+    slides = []
+    if slides_path.exists():
+        try:
+            slides = json.loads(slides_path.read_text(encoding="utf-8"))
+        except Exception:
+            slides = []
+    for slide in slides:
+        text = str(slide.get("ocr_text") or "")
+        for theme, score in _theme_scores(text).items():
+            add_evidence(theme, {
+                "type": "slide",
+                "timestamp_text": slide.get("timestamp_text", ""),
+                "timestamp_ms": int(float(slide.get("timestamp") or 0) * 1000),
+                "slide_id": slide.get("slide_id", ""),
+                "path": slide.get("path", ""),
+                "text": text[:240],
+                "confidence": 0.95 if score > 1 else 0.75,
             })
 
     result = []
@@ -312,13 +333,47 @@ def export_keyframe_pdf(output_dir: str, keyframe_metas: list) -> str:
     return path
 
 
+def _extract_config_summary(slides: list) -> dict:
+    """从幻灯片 OCR 中抽取车型、价格、核心参数，作为首页配置摘要。"""
+    summary = {"model": "", "prices": [], "specs": []}
+    price_re = re.compile(r"(\d{2,3}\.\d{1,2})\s*万元")
+    spec_keywords = ("续航", "CLTC", "公里", "km", "kW", "千瓦", "加速", "秒",
+                     "座椅", "激光雷达", "芯片", "算力", "零重力", "空调", "香氛")
+    model_re = re.compile(r"(阿维塔|AVATR)\s*(\d{2}[A-Za-z]*)")
+    for slide in slides:
+        text = str(slide.get("ocr_text") or "")
+        if not summary["model"]:
+            m = model_re.search(text)
+            if m:
+                model = f"{m.group(1)}{m.group(2)}"
+                # 尝试补上版本后缀（Max/先锋版等）
+                suffix = re.search(rf"{re.escape(model)}(Max|Pro|Plus|先锋版|旗舰版)", text, re.I)
+                if suffix:
+                    model += suffix.group(1)
+                summary["model"] = model
+        for price in price_re.findall(text):
+            if price not in summary["prices"]:
+                summary["prices"].append(price)
+        for line in text.split("\n"):
+            line = line.strip()
+            if 3 <= len(line) <= 30 and any(k in line for k in spec_keywords):
+                if line not in summary["specs"]:
+                    summary["specs"].append(line)
+            if len(summary["specs"]) >= 8:
+                break
+        if summary["model"] and summary["prices"] and len(summary["specs"]) >= 5:
+            break
+    return summary
+
+
 def export_highlights_ppt(output_dir: str, themes: list, keyframe_metas: list) -> str:
-    """生成亮点 PPT，按证据量自适应密度。"""
+    """生成亮点 PPT：首页配置+亮点总结，后续每主题一页图文汇总。"""
     if not themes:
         return ""
     try:
         from pptx import Presentation
         from pptx.util import Inches, Pt
+        from pptx.dml.color import RGBColor
     except ImportError:
         logging.warning("python-pptx 不可用，跳过亮点 PPT")
         return ""
@@ -328,62 +383,133 @@ def export_highlights_ppt(output_dir: str, themes: list, keyframe_metas: list) -
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]
-    image_map = {m.get("frame_id"): m for m in keyframe_metas}
 
-    def add_text(slide, left, top, width, height, text, size=16, bold=False):
+    def add_text(slide, left, top, width, height, text, size=16, bold=False, color=None):
         box = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
         tf = box.text_frame
         tf.word_wrap = True
-        for i, line in enumerate(str(text or "").split("\n")[:12]):
+        for i, line in enumerate(str(text or "").split("\n")[:16]):
             p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
             run = p.add_run()
-            run.text = line[:160]
+            run.text = line[:180]
             run.font.size = Pt(size)
             run.font.bold = bold
             run.font.name = "Microsoft YaHei"
+            if color:
+                run.font.color.rgb = RGBColor(*color)
 
+    def add_band(slide, top, height, color):
+        shape = slide.shapes.add_shape(1, Inches(0), Inches(top), Inches(13.333), Inches(height))
+        shape.fill.solid()
+        shape.fill.fore_color.rgb = RGBColor(*color)
+        shape.line.fill.background()
+
+    slides_path = Path(output_dir) / "slides.json"
+    slides = []
+    if slides_path.exists():
+        try:
+            slides = json.loads(slides_path.read_text(encoding="utf-8"))
+        except Exception:
+            slides = []
+    config = _extract_config_summary(slides)
+
+    # ===== 第 1 页：配置信息 + 亮点总结 =====
+    cover = prs.slides.add_slide(blank)
+    add_band(cover, 0, 1.35, (24, 52, 92))
+    add_text(cover, 0.6, 0.28, 12, 0.85, "发布会亮点总结",
+             size=30, bold=True, color=(255, 255, 255))
+    model = config["model"] or "阿维塔 06T Max"
+    add_text(cover, 0.6, 1.55, 12, 0.6, f"车型：{model}", size=21, bold=True)
+    y = 2.2
+    if config["prices"]:
+        add_text(cover, 0.6, y, 12, 0.55,
+                 "限时售价：" + " / ".join(f"{x} 万元" for x in config["prices"][:4]),
+                 size=17, color=(200, 40, 40))
+        y += 0.65
+    if config["specs"]:
+        add_text(cover, 0.6, y, 12, 0.4, "核心参数", size=15, bold=True)
+        add_text(cover, 0.6, y + 0.4, 12.2, 1.2,
+                 "\n".join("• " + x for x in config["specs"][:6]), size=11)
+        y += 1.85
+    add_text(cover, 0.6, y, 12, 0.4, "亮点主题一览", size=15, bold=True)
+    theme_lines = [
+        f"{i + 1}. {t.get('name', '')}（{t.get('evidence_count', 0)} 条证据）"
+        for i, t in enumerate(themes[:8])
+    ]
+    add_text(cover, 0.6, y + 0.4, 12.2, 2.2, "\n".join(theme_lines), size=12)
+
+    # ===== 后续每页：一个主题的图文汇总，截图集中排布 =====
     for theme in themes[:12]:
         evidence = theme.get("evidence", [])
-        frames = [e for e in evidence if e.get("frame_id") and e.get("frame_id") in image_map]
-        image_count = min(4, len(frames))
-        density = "loose" if len(evidence) <= 2 and image_count <= 1 else (
-            "medium" if len(evidence) <= 5 and image_count <= 2 else "compact"
-        )
-        slide = prs.slides.add_slide(blank)
-        add_text(slide, 0.5, 0.35, 12.3, 0.7, theme.get("name", ""), size=26, bold=True)
-        add_text(slide, 0.5, 1.05, 12.3, 0.9, theme.get("one_line_claim", ""), size=15)
+        shots = []
+        for e in evidence:
+            p = e.get("path", "")
+            if e.get("type") == "slide" and p:
+                shots.append((p, e.get("timestamp_text", "")))
+            elif e.get("frame_id"):
+                meta = next((m for m in keyframe_metas if m.get("frame_id") == e["frame_id"]), None)
+                if meta:
+                    shots.append((meta.get("path", ""), meta.get("timestamp_text", "")))
 
-        for i in range(image_count):
-            meta = image_map[frames[i]["frame_id"]]
-            image_path = Path(output_dir) / meta["path"]
+        slide = prs.slides.add_slide(blank)
+        add_band(slide, 0, 0.9, (24, 52, 92))
+        add_text(slide, 0.5, 0.1, 12.3, 0.7, theme.get("name", ""),
+                 size=23, bold=True, color=(255, 255, 255))
+        add_text(slide, 0.5, 1.0, 12.3, 0.5,
+                 str(theme.get("one_line_claim", ""))[:120], size=12, bold=True)
+
+        # 缩略图墙：3 列，每页最多 9 张，图片小、集中展示
+        cols, thumb_w, thumb_h = 3, 3.9, 1.9
+        gap_x, gap_y, grid_top = 0.25, 0.12, 1.55
+        shown = shots[:9]
+        for i, (img_rel, ts) in enumerate(shown):
+            image_path = Path(output_dir) / img_rel
             if not image_path.exists():
                 continue
-            if density == "loose":
-                left, top, w = 0.6, 2.0, 7.4
-            elif density == "medium":
-                left, top, w = 0.6 + (i % 2) * 6.2, 2.0 + (i // 2) * 2.4, 5.7
-            else:
-                left, top, w = 0.6 + (i % 2) * 6.2, 2.0 + (i // 2) * 2.15, 5.7
+            col, row = i % cols, i // cols
+            left = 0.5 + col * (thumb_w + gap_x)
+            top = grid_top + row * (thumb_h + gap_y)
             try:
-                slide.shapes.add_picture(str(image_path), Inches(left), Inches(top), width=Inches(w))
+                slide.shapes.add_picture(str(image_path), Inches(left), Inches(top),
+                                         width=Inches(thumb_w), height=Inches(thumb_h))
             except Exception:
                 continue
+            add_text(slide, left + 0.05, top + thumb_h - 0.25, thumb_w - 0.1, 0.22, ts,
+                     size=9, color=(255, 255, 255))
 
-        bullets = [e.get("text", "") for e in evidence if e.get("text")][: (4 if density == "compact" else 6)]
-        bullet_text = "\n".join(f"• {b}" for b in bullets)
-        text_left = 8.3 if density == "loose" else 0.6
-        text_top = 2.0 if density != "loose" else 2.1
-        text_width = 4.4 if density == "loose" else 12.2
-        text_height = 4.6 if density == "loose" else 1.2
-        add_text(slide, text_left, text_top, text_width, text_height, bullet_text, size=13 if density == "compact" else 15)
+        rows = (len(shown) + cols - 1) // cols
+        text_top = min(grid_top + rows * (thumb_h + gap_y) + 0.05, 7.05)
+        bullets = []
+        for e in evidence:
+            t = str(e.get("text") or "").strip()
+            if t and t not in bullets:
+                bullets.append(t[:80])
+        if bullets:
+            add_text(slide, 0.5, text_top, 12.3, max(0.3, 7.4 - text_top),
+                     " ｜ ".join(bullets[:3]), size=9, color=(90, 90, 90))
 
     prs.save(path)
     return path
 
 
-def run_postprocess(output_dir: str) -> dict:
+def run_postprocess(output_dir: str, video_path: str = None) -> dict:
     """执行全部 P2 后处理，返回产物路径。"""
+    slide_stats = {}
     with timing.track("步骤13-15_P2后处理", category="postprocess"):
+        # 幻灯片抓取：播放过的每一页 PPT（可开关，失败不影响主流程）
+        if video_path and os.getenv("VIDEO_DEVOUR_SLIDE_CAPTURE", "").lower() in ("1", "true", "yes"):
+            try:
+                from backend.algorithm.slide_capture import capture_slides, export_slides_pdf
+                slide_stats = capture_slides(video_path, output_dir)
+                slides = []
+                slides_path = Path(output_dir) / "slides.json"
+                if slides_path.exists():
+                    slides = json.loads(slides_path.read_text(encoding="utf-8"))
+                slide_stats["pdf"] = export_slides_pdf(output_dir, slides)
+            except Exception as e:
+                logging.error("幻灯片抓取失败，不影响其余产物: %s", e, exc_info=True)
+                slide_stats = {"error": str(e)}
+
         metas = extract_keyframe_ocr(output_dir)
         themes = build_theme_threads(output_dir, metas)
         pdf_path = export_keyframe_pdf(output_dir, metas)
@@ -393,6 +519,7 @@ def run_postprocess(output_dir: str) -> dict:
         "theme_threads": str(Path(output_dir) / "theme_threads.json"),
         "keyframes_pdf": pdf_path,
         "highlights_pptx": ppt_path,
+        "slides": slide_stats,
     }
     logging.info("P2 后处理完成: %s", result)
     return result

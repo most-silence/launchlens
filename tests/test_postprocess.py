@@ -8,7 +8,11 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from backend.algorithm.postprocess import build_theme_threads, export_highlights_ppt, export_keyframe_pdf
+from backend.algorithm.postprocess import (
+    build_theme_threads, export_highlights_ppt, export_keyframe_pdf,
+    _extract_config_summary,
+)
+from pptx import Presentation
 
 
 def test_theme_threads():
@@ -43,6 +47,51 @@ def test_theme_threads():
         print("PASS build_theme_threads")
 
 
+def test_slide_evidence_and_config():
+    with tempfile.TemporaryDirectory() as d:
+        slides = [
+            {"slide_id": "s_001", "timestamp": 5.0, "timestamp_text": "00:00:05",
+             "path": "slides/s_001.jpg", "ocr_text": "阿维塔06TMax先锋版\n限时售价 19.99万元\n652公里 CLTC续航"},
+            {"slide_id": "s_002", "timestamp": 60.0, "timestamp_text": "00:01:00",
+             "path": "slides/s_002.jpg", "ocr_text": "零重力座椅 通风加热按摩\n香氛系统"},
+        ]
+        with open(os.path.join(d, "slides.json"), "w", encoding="utf-8") as fh:
+            json.dump(slides, fh, ensure_ascii=False)
+        cfg = _extract_config_summary(slides)
+        assert cfg["model"] == "阿维塔06TMax先锋版", cfg
+        assert "19.99" in cfg["prices"], cfg
+        assert any("652" in s for s in cfg["specs"]), cfg
+        themes = build_theme_threads(d, [])
+        comfort = next((t for t in themes if t["name"] == "座舱舒适性"), None)
+        assert comfort and any(e["type"] == "slide" for e in comfort["evidence"])
+        print("PASS slide evidence and config")
+
+
+def test_highlights_ppt_layout():
+    with tempfile.TemporaryDirectory() as d:
+        slides = [
+            {"slide_id": "s_001", "timestamp": 5.0, "timestamp_text": "00:00:05",
+             "path": "slides/s_001.jpg", "ocr_text": "阿维塔06TMax先锋版 19.99万元"},
+            {"slide_id": "s_002", "timestamp": 60.0, "timestamp_text": "00:01:00",
+             "path": "slides/s_002.jpg", "ocr_text": "零重力座椅 通风加热按摩"},
+        ]
+        with open(os.path.join(d, "slides.json"), "w", encoding="utf-8") as fh:
+            json.dump(slides, fh, ensure_ascii=False)
+        themes = [{
+            "name": "座舱舒适性", "one_line_claim": "零重力座椅",
+            "evidence_count": 2, "evidence": [
+                {"type": "slide", "path": "slides/s_002.jpg", "timestamp_text": "00:01:00", "text": "零重力座椅"},
+            ],
+        }]
+        ppt = export_highlights_ppt(d, themes, [])
+        prs = Presentation(ppt)
+        assert len(prs.slides) == 2, len(prs.slides)
+        cover_text = " ".join(sh.text_frame.text for sh in prs.slides[0].shapes if sh.has_text_frame)
+        assert "阿维塔06TMax先锋版" in cover_text, cover_text
+        assert "亮点主题一览" in cover_text, cover_text
+        print("PASS highlights PPT layout")
+
+
 def test_export_degrades_without_deps():
     with tempfile.TemporaryDirectory() as d:
         assert export_keyframe_pdf(d, []) == ""
@@ -52,5 +101,7 @@ def test_export_degrades_without_deps():
 
 if __name__ == "__main__":
     test_theme_threads()
+    test_slide_evidence_and_config()
+    test_highlights_ppt_layout()
     test_export_degrades_without_deps()
     print("ALL POSTPROCESS TESTS PASSED")

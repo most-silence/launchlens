@@ -249,7 +249,7 @@ def run_full_pipeline(video_path: str, asr_engine=None, education_level: str = N
         if os.getenv("VIDEO_DEVOUR_P2_EXPORT", "").lower() in ("1", "true", "yes") and not skip_frames:
             try:
                 progress(96, "正在生成关键帧 PDF 与亮点 PPT…", "postprocess")
-                p2_outputs = run_postprocess(main_output_path)
+                p2_outputs = run_postprocess(main_output_path, video_path=video_path)
                 Path(main_output_path, "p2_outputs.json").write_text(
                     json.dumps(p2_outputs, ensure_ascii=False, indent=2), encoding="utf-8"
                 )

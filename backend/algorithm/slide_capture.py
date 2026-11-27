@@ -1,0 +1,228 @@
+# -*- coding: utf-8 -*-
+"""发布会幻灯片抓取：检测画面变化，抓取播放过的每一页 PPT。
+
+与"每章选 1 张关键帧"不同，这条支线只关心屏幕内容本身：
+1. 按秒抽中分辨率帧，计算整帧 + 大屏 ROI 差异，检测翻页/切场景峰值；
+2. 峰值去抖后，从原视频精确抽取该时刻的高清帧；
+3. 每页做本地 OCR，用文字指纹去重（同一页重复出现只保留一次）；
+4. 输出 slides.json、slides/*.jpg、slides.pdf。
+
+主持人动作只影响局部，整帧差异阈值过滤后不会误判为翻页。
+"""
+import json
+import logging
+import re
+import subprocess
+from pathlib import Path
+
+from backend.runtime import paths as runtime_paths
+
+FEATURE_W, FEATURE_H = 96, 54
+ROI_X1, ROI_Y1, ROI_X2, ROI_Y2 = 0.02, 0.08, 0.52, 0.64
+
+
+def _ffmpeg_bin() -> str:
+    return runtime_paths.ffmpeg_path()
+
+
+def _feature(img, roi_only: bool = False):
+    import cv2
+    import numpy as np
+    if img is None:
+        return None
+    if roi_only:
+        h, w = img.shape[:2]
+        img = img[int(h * ROI_Y1):int(h * ROI_Y2), int(w * ROI_X1):int(w * ROI_X2)]
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    return cv2.resize(gray, (FEATURE_W, FEATURE_H)).astype(np.float32)
+
+
+def probe_frames(video_path: str, work_dir: str, fps: float = 1.0, width: int = 640) -> list:
+    """抽中分辨率帧用于变化检测和 OCR。返回 (帧路径, 秒) 列表。"""
+    frame_dir = Path(work_dir) / "slide_probe"
+    frame_dir.mkdir(parents=True, exist_ok=True)
+    for old in frame_dir.glob("p_*.jpg"):
+        old.unlink()
+    cmd = [
+        _ffmpeg_bin(), "-v", "error", "-i", video_path,
+        "-vf", f"fps={fps},scale={width}:-2", "-q:v", "4",
+        str(frame_dir / "p_%05d.jpg"),
+    ]
+    subprocess.run(cmd, check=True)
+    paths = sorted(frame_dir.glob("p_*.jpg"))
+    return [(str(p), (i + 1) / fps) for i, p in enumerate(paths)]
+
+
+def detect_change_points(frames: list, full_threshold: float, roi_threshold: float,
+                         min_gap: int = 3) -> list:
+    """检测画面变化点。整帧或大屏 ROI 任一超阈值即候选；连拍取峰值。"""
+    import cv2
+    import numpy as np
+
+    full_vals = []
+    roi_vals = []
+    prev_full = prev_roi = None
+    for path, _ in frames:
+        img = cv2.imread(path)
+        f = _feature(img, roi_only=False)
+        r = _feature(img, roi_only=True)
+        full_vals.append(float(np.mean(np.abs(f - prev_full)) / 255.0) if prev_full is not None else 0.0)
+        roi_vals.append(float(np.mean(np.abs(r - prev_roi)) / 255.0) if prev_roi is not None else 0.0)
+        prev_full, prev_roi = f, r
+
+    score = [max(a, b) for a, b in zip(full_vals, roi_vals)]
+    triggered = [i for i, s in enumerate(score) if s >= full_threshold or roi_vals[i] >= roi_threshold]
+
+    picks = []
+    for i in triggered:
+        lo, hi = i, i
+        while lo > 0 and score[lo - 1] >= full_threshold * 0.7:
+            lo -= 1
+        while hi + 1 < len(score) and score[hi + 1] >= full_threshold * 0.7:
+            hi += 1
+        if i != max(range(lo, hi + 1), key=lambda k: score[k]):
+            continue
+        if picks and i - picks[-1] < min_gap:
+            if score[i] > score[picks[-1]] * 1.35:
+                picks[-1] = i
+            continue
+        picks.append(i)
+    return [{"index": i, "second": frames[i][1], "score": round(score[i], 4)} for i in picks]
+
+
+def _text_fingerprint(text: str) -> str:
+    cleaned = re.sub(r"[\s\W_]+", "", str(text or ""))
+    return cleaned[:160]
+
+
+def _similarity(a: str, b: str) -> float:
+    from difflib import SequenceMatcher
+    if not a or not b:
+        return 0.0
+    return SequenceMatcher(None, a, b).ratio()
+
+
+def _ocr_lines(ocr, image_path: str) -> str:
+    result, _ = ocr(image_path)
+    return "\n".join(str(item[1]).strip() for item in (result or []) if len(item) > 1)
+
+
+def capture_slides(video_path: str, output_dir: str,
+                   full_threshold: float = 0.09, roi_threshold: float = 0.055,
+                   min_gap: int = 3, dedup_similarity: float = 0.72,
+                   force_interval: int = 45, near_duplicate_gap: int = 20) -> dict:
+    """抓取全部幻灯片。返回统计信息。"""
+    from rapidocr_onnxruntime import RapidOCR
+
+    out = Path(output_dir)
+    slides_dir = out / "slides"
+    slides_dir.mkdir(parents=True, exist_ok=True)
+    for old in slides_dir.glob("*.jpg"):
+        old.unlink()
+
+    work_dir = str(out)
+    frames = probe_frames(video_path, work_dir, fps=1.0, width=640)
+    if not frames:
+        return {"slides": 0, "error": "no frames"}
+
+    points = detect_change_points(frames, full_threshold, roi_threshold, min_gap)
+    # 强制兜底采样：长时间无变化时也按固定间隔取一帧，避免漏掉静态展示页
+    forced = set(range(0, len(frames), max(1, force_interval)))
+    candidate_idx = sorted(set(p["index"] for p in points) | forced)
+
+    logging.info("幻灯片候选帧 %d 个（变化点 %d + 兜底 %d）",
+                 len(candidate_idx), len(points), len(forced))
+
+    ocr = RapidOCR()
+    slides = []
+    seen_fingerprints = []
+    seen_seconds = []
+    for n, idx in enumerate(candidate_idx, 1):
+        frame_path, second = frames[idx]
+        text = _ocr_lines(ocr, frame_path)
+        fp = _text_fingerprint(text)
+        # 有文字：按文字相似度去重；无文字的纯画面：按时间间隔去重
+        duplicate = False
+        if fp and len(fp) >= 4:
+            duplicate = any(
+                _similarity(fp, old) >= dedup_similarity
+                or (_similarity(fp, old) >= 0.55 and abs(second - t) <= near_duplicate_gap)
+                for old, t in zip(seen_fingerprints, seen_seconds)
+            )
+        elif any(abs(second - s) < 8 for s in seen_seconds):
+            duplicate = True
+        if duplicate:
+            continue
+        seen_fingerprints.append(fp if fp and len(fp) >= 4 else f"__frame_{second:.0f}")
+        seen_seconds.append(second)
+
+        slide_id = f"s_{n:03d}"
+        dest = slides_dir / f"{slide_id}_{int(second):04d}s.jpg"
+        from shutil import copyfile
+        copyfile(frame_path, dest)
+        slides.append({
+            "slide_id": slide_id,
+            "timestamp": round(second, 2),
+            "timestamp_text": f"{int(second) // 3600:02d}:{int(second) % 3600 // 60:02d}:{int(second) % 60:02d}",
+            "path": str(Path("slides") / dest.name),
+            "ocr_text": text,
+            "has_text": bool(text.strip()),
+        })
+
+    (out / "slides.json").write_text(
+        json.dumps(slides, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    logging.info("幻灯片抓取完成：%d 页（有文字 %d 页）",
+                 len(slides), sum(1 for s in slides if s["has_text"]))
+    return {"slides": len(slides), "with_text": sum(1 for s in slides if s["has_text"]),
+            "change_points": len(points), "candidates": len(candidate_idx)}
+
+
+def export_slides_pdf(output_dir: str, slides: list) -> str:
+    """生成全部幻灯片的 PDF，每页带时间戳与 OCR 文字。"""
+    if not slides:
+        return ""
+    try:
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4, landscape
+        from reportlab.lib.styles import ParagraphStyle
+        from reportlab.lib.units import cm
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+        from reportlab.platypus import SimpleDocTemplate, Image, Paragraph, Spacer
+    except ImportError:
+        logging.warning("reportlab 不可用，跳过幻灯片 PDF")
+        return ""
+
+    font = "STSong-Light"
+    try:
+        pdfmetrics.registerFont(UnicodeCIDFont(font))
+    except Exception:
+        pass
+    path = str(Path(output_dir) / "slides.pdf")
+    width, height = landscape(A4)
+    doc = SimpleDocTemplate(
+        path, pagesize=landscape(A4),
+        leftMargin=1.4 * cm, rightMargin=1.4 * cm,
+        topMargin=1.0 * cm, bottomMargin=1.0 * cm,
+    )
+    style = ParagraphStyle("cn", fontName=font, fontSize=9, leading=12, textColor=colors.black)
+    title_style = ParagraphStyle("title", fontName=font, fontSize=14, leading=18, spaceAfter=6)
+    story = []
+    for slide in slides:
+        image_path = Path(output_dir) / slide["path"]
+        if not image_path.exists():
+            continue
+        from PIL import Image as PILImage
+        with PILImage.open(image_path) as im:
+            iw, ih = im.size
+        scale = min((width - 2.8 * cm) / iw, (height - 4.2 * cm) / ih)
+        story.append(Paragraph(
+            f"幻灯片 {slide['slide_id']} · {slide['timestamp_text']}", title_style))
+        story.append(Image(str(image_path), width=iw * scale, height=ih * scale))
+        story.append(Spacer(1, 6))
+        ocr = (slide.get("ocr_text") or "").replace("\n", " / ") or "（无文字）"
+        story.append(Paragraph(f"OCR：{ocr[:260]}", style))
+        story.append(Spacer(1, 10))
+    doc.build(story)
+    return path

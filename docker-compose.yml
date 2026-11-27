@@ -13,6 +13,7 @@ services:
       VIDEO_DEVOUR_HIERARCHICAL_SUMMARY: "1"
       VIDEO_DEVOUR_WINDOW_CARD_SECONDS: "600"
       VIDEO_DEVOUR_P2_EXPORT: "1"
+      VIDEO_DEVOUR_SLIDE_CAPTURE: "1"
     volumes:
       - ./data:/app/data
     restart: unless-stopped
