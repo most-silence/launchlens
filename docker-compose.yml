@@ -14,6 +14,12 @@ services:
       VIDEO_DEVOUR_WINDOW_CARD_SECONDS: "600"
       VIDEO_DEVOUR_P2_EXPORT: "1"
       VIDEO_DEVOUR_SLIDE_CAPTURE: "1"
+      # LLM 限流韧性：单次超时 90s（原 CAMEL 默认 180s），外层 4 次退避重试（5/10/20/40s）
+      VIDEO_DEVOUR_LLM_TIMEOUT: "90"
+      VIDEO_DEVOUR_LLM_MAX_RETRIES: "4"
+      VIDEO_DEVOUR_LLM_RETRY_BASE: "5"
+      # 亮点转述分批：长视频 195 条改为每批 20 条，避免单次 prompt 过大超时
+      VIDEO_DEVOUR_REWRITE_BATCH: "20"
     volumes:
       - ./data:/app/data
     restart: unless-stopped

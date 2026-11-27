@@ -348,43 +348,59 @@ def rewrite_highlights(items: list) -> list:
     """把每张截图的（OCR 画面文字 + ASR 口播原话）改写成专业亮点转述。
 
     items: [{"id": str, "theme": str, "ocr": str, "asr": str}]
-    返回同序的亮点文案列表；LLM 不可用时降级为画面文字的规整化描述。
+    返回同序的亮点文案列表。分批调用（每批 20 条），单批失败只降级该批，
+    避免长视频 195 条一次性提交导致 prompt 过大、接口超时后全军覆没。
     """
     if not items:
         return []
+    out = [""] * len(items)
+    batch_size = max(5, int(os.getenv("VIDEO_DEVOUR_REWRITE_BATCH", "20")))
     try:
         from backend.algorithm.llm_handler import LLMHandler
         llm = LLMHandler()
-        lines = []
-        for i, it in enumerate(items, 1):
-            lines.append(
-                f"{i}. 主题：{it.get('theme', '')}\n"
-                f"   画面文字：{_shorten(it.get('ocr', ''), 120)}\n"
-                f"   口播原话：{_shorten(it.get('asr', ''), 160)}"
-            )
-        prompt = (
-            "你是汽车发布会的产品专家。下面每张截图给出了「画面文字」和「口播原话」，"
-            "请把它们改写成专业、书面、信息完整的亮点转述，供发布会亮点报告使用。\n"
-            "要求：\n"
-            "- 用第三人称客观表述，不出现「我们」「大家」「这个」「那个」等口语词；\n"
-            "- 保留所有具体参数、型号、单位、功能名，不遗漏数字；\n"
-            "- 每条一句话，40-80 字，语句通顺、像产品资料而非逐字转录；\n"
-            "- 严格按输入编号逐条输出，一条一行，格式为「编号. 转述文本」，不要多余解释。\n\n"
-            + "\n".join(lines)
-        )
-        raw = llm.get_response(prompt, system_message="你是专业的汽车产品文案撰写助手。")
-        result = {}
-        for line in (raw or "").splitlines():
-            m = re.match(r"\s*(\d+)\s*[.、．:：]\s*(.+)", line)
-            if m:
-                result[int(m.group(1))] = m.group(2).strip()
-        ordered = [result.get(i, "") for i in range(1, len(items) + 1)]
-        logging.info("亮点专业转述完成：%d/%d 条",
-                     sum(1 for x in ordered if x), len(items))
-        return ordered
     except Exception as e:
-        logging.warning("亮点专业转述失败，降级为画面文字: %s", e)
-        return []
+        logging.warning("亮点转述初始化失败，全部降级: %s", e)
+        return out
+
+    system = "你是专业的汽车产品文案撰写助手。"
+    instruction = (
+        "你是汽车发布会的产品专家。下面每张截图给出了「画面文字」和「口播原话」，"
+        "请把它们改写成专业、书面、信息完整的亮点转述，供发布会亮点报告使用。\n"
+        "要求：\n"
+        "- 用第三人称客观表述，不出现「我们」「大家」「这个」「那个」等口语词；\n"
+        "- 保留所有具体参数、型号、单位、功能名，不遗漏数字；\n"
+        "- 每条一句话，40-80 字，语句通顺、像产品资料而非逐字转录；\n"
+        "- 严格按输入编号逐条输出，一条一行，格式为「编号. 转述文本」，不要多余解释。\n\n"
+    )
+    for batch_start in range(0, len(items), batch_size):
+        batch = items[batch_start:batch_start + batch_size]
+        lines = []
+        for j, it in enumerate(batch, 1):
+            lines.append(
+                f"{j}. 主题：{it.get('theme', '')}\n"
+                f"   画面文字：{_shorten(it.get('ocr', ''), 100)}\n"
+                f"   口播原话：{_shorten(it.get('asr', ''), 130)}"
+            )
+        prompt = instruction + "\n".join(lines)
+        try:
+            raw = llm.get_response(prompt, system_message=system)
+            result = {}
+            for line in (raw or "").splitlines():
+                m = re.match(r"\s*(\d+)\s*[.、．:：]\s*(.+)", line)
+                if m:
+                    idx = int(m.group(1))
+                    if 1 <= idx <= len(batch):
+                        result[idx] = m.group(2).strip()
+            for j in range(1, len(batch) + 1):
+                out[batch_start + j - 1] = result.get(j, "")
+        except Exception as e:
+            logging.warning("亮点转述第 %d-%d 批失败，该批降级: %s",
+                            batch_start + 1, batch_start + len(batch), e)
+
+    done = sum(1 for x in out if x)
+    logging.info("亮点专业转述完成：%d/%d 条（%d 批）",
+                 done, len(items), (len(items) + batch_size - 1) // batch_size)
+    return out
 
 
 def _shorten(text: str, limit: int = 60) -> str:

@@ -21,9 +21,13 @@ import config
 from backend.algorithm import timing
 from backend.algorithm.chapter_alignment import extract_outline_alignment
 
-# 限流重试参数（源自 light 版实践）
-MAX_RETRIES = 5
-BASE_RETRY_DELAY = 2
+# 限流重试参数（可配）。
+# 上次 2.4h 视频任务中硅基流动出现分钟级限流：CAMEL 单次超时 180s × 外层 5 次重试
+# 最坏一个调用等待 15 分钟，且秒级退避不足以等到限流窗口恢复。
+# 这里把重试次数降到 4、退避基数提到 5s（5/10/20/40s），配合 MODEL_TIMEOUT 调小，
+# 避免接口波动时把长视频拖成数小时。
+MAX_RETRIES = max(2, int(os.getenv("VIDEO_DEVOUR_LLM_MAX_RETRIES", "4")))
+BASE_RETRY_DELAY = float(os.getenv("VIDEO_DEVOUR_LLM_RETRY_BASE", "5"))
 
 # 学习阶段 -> prompt 指令
 EDUCATION_LEVEL_INSTRUCTIONS = {
@@ -64,11 +68,16 @@ class LLMHandler:
         Args:
             education_level: 学习阶段（小学/初中/高中）；为空时取设置中的默认值
         """
+        # 超时可配：CAMEL 默认 180s，长视频限流时单次等待过长。
+        # 设为 90s（可用 VIDEO_DEVOUR_LLM_TIMEOUT 覆盖），配合外层 4 次退避重试。
+        timeout = float(os.getenv("VIDEO_DEVOUR_LLM_TIMEOUT", "90"))
         self.model = ModelFactory.create(
             model_platform=ModelPlatformType.OPENAI_COMPATIBLE_MODEL,
             model_type=config.LLM_MODEL_TYPE,
             api_key=config.LLM_API_KEY,
             url=config.LLM_API_URL,
+            timeout=timeout,
+            max_retries=1,  # CAMEL 内部只重试 1 次，退避交给外层统一控制
             model_config_dict={"temperature": config.LLM_TEMPERATURE},
         )
         if education_level is None:
