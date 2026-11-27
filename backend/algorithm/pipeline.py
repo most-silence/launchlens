@@ -21,6 +21,7 @@ import backend.algorithm.image_processor as image_processor
 import backend.algorithm.config as config
 from backend.algorithm import timing
 from backend.algorithm.window_cards import build_window_cards, expand_matched_data
+from backend.algorithm.postprocess import run_postprocess
 
 def _setup_environment(video_path: str):
     """Initializes directories and logging for a new pipeline run."""
@@ -244,6 +245,16 @@ def run_full_pipeline(video_path: str, asr_engine=None, education_level: str = N
         _run_report_stages(processed_dialogue, main_output_path, education_level, progress,
                            skip_frames=skip_frames, skip_label=skip_label,
                            video_path=video_path, prepared=prepared)
+
+        if os.getenv("VIDEO_DEVOUR_P2_EXPORT", "").lower() in ("1", "true", "yes") and not skip_frames:
+            try:
+                progress(96, "正在生成关键帧 PDF 与亮点 PPT…", "postprocess")
+                p2_outputs = run_postprocess(main_output_path)
+                Path(main_output_path, "p2_outputs.json").write_text(
+                    json.dumps(p2_outputs, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
+            except Exception as e:
+                logging.error("P2 后处理失败，主报告不受影响: %s", e, exc_info=True)
 
         logging.info(f"\n" + "="*60)
         logging.info(f"处理流程成功完成 - 时间戳: {timestamp}")

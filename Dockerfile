@@ -26,8 +26,10 @@ RUN sed -e 's/browser-cookie3>=1.4.0/browser-cookie3>=0.20.1/' \
         -e '/^opencv-contrib-python>/d' \
         -e '/^opencv-python>/d' \
         requirements.txt > requirements.docker.txt \
- && printf '%s\n' "mcp<2" "opencv-contrib-python-headless>=4.8.0" >> requirements.docker.txt \
- && pip install --no-cache-dir -r requirements.docker.txt
+ && printf '%s\n' "mcp<2" "opencv-contrib-python-headless>=4.8.0" "python-pptx>=1.0.0" "rapidocr-onnxruntime>=1.3.0" >> requirements.docker.txt \
+ && pip install --no-cache-dir -r requirements.docker.txt \
+ && pip uninstall -y opencv-python opencv-contrib-python > /dev/null 2>&1 || true \
+ && pip install --no-cache-dir --no-deps --force-reinstall opencv-python-headless==5.1.0.95
 
 COPY . .
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
