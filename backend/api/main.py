@@ -1434,6 +1434,7 @@ _REPORT_READY_FILES = {
     "transcript": ("transcript.md",),
     "slides": ("slides.json", "slides.pdf"),
     "highlights": ("theme_threads.json", "highlights.pptx"),
+    "evaluation": ("evaluation.json",),
     "html": ("speedread.html",),
 }
 
@@ -1638,12 +1639,16 @@ async def get_task_report(task_id: str):
     # 原图报告 / 亮点报告：图片版速览（供报告页两个新入口 iframe 展示）
     slides_preview = ""
     highlights_preview = ""
+    evaluation_md = ""
     try:
         from backend.algorithm.postprocess import (
             build_slides_preview_html, build_highlights_preview_html
         )
         slides_preview = build_slides_preview_html(str(output_dir))
         highlights_preview = build_highlights_preview_html(str(output_dir))
+        eval_path = output_dir / "evaluation.md"
+        if eval_path.exists():
+            evaluation_md = eval_path.read_text(encoding="utf-8")
     except Exception as e:
         print(f"生成图片速览失败: {e}")
 
@@ -1657,6 +1662,7 @@ async def get_task_report(task_id: str):
         "transcript": transcript_md,
         "slides_preview": slides_preview,
         "highlights_preview": highlights_preview,
+        "evaluation_md": evaluation_md,
         "output_dir": output_dir.name,  # 添加输出目录名称
         "created_at": created_at,
         "source_url": source_url,

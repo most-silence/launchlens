@@ -299,6 +299,16 @@ def run_full_pipeline(video_path: str, asr_engine=None, education_level: str = N
             except Exception as e:
                 logging.error("P2 后处理失败，主报告不受影响: %s", e, exc_info=True)
 
+        # 质量与配额基线：纯本地计算，失败不影响主流程
+        try:
+            from backend.algorithm.evaluation import run_evaluation
+            eval_data = run_evaluation(main_output_path)
+            logging.info("评估基线完成：召回 %.1f%%，溯源 %.1f%%",
+                         eval_data["quality"]["core_param_recall"] * 100,
+                         eval_data["quality"]["assertion_trace_rate"] * 100)
+        except Exception as e:
+            logging.warning("评估基线生成失败: %s", e)
+
         logging.info(f"\n" + "="*60)
         logging.info(f"处理流程成功完成 - 时间戳: {timestamp}")
         logging.info(f"="*60)

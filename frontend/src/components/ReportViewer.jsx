@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Clock, FileText, Image, Edit3, LayoutGrid, FileDown, ChevronDown, ArrowUpRight, Check,
-  Timer, Share2, Network, BookOpen, Link2, Zap, Newspaper, Sparkles, ClipboardCheck, Languages, PanelsTopLeft, ImageDown, Send, Presentation, Images } from "lucide-react";
+  Timer, Share2, Network, BookOpen, Link2, Zap, Newspaper, Sparkles, ClipboardCheck, Languages, PanelsTopLeft, ImageDown, Send, Presentation, Images, BarChart3 } from "lucide-react";
 
 const PLATFORM_LABELS = {
   bilibili: "B站",
@@ -384,6 +384,7 @@ const ReportViewer = ({ report, onBack, error, onRetry, liveTaskId = null }) => 
     { key: "outline", label: "图文大纲", icon: Image, content: effectiveReport.detailed_outline, description: "沿着核心观点，快速回顾视频内容。" },
     { key: "report", label: "精简报告", icon: FileText, content: effectiveReport.final_report, description: "提炼重点，留下值得记住的内容。" },
     { key: "detailed", label: "详细报告", icon: BookOpen, content: effectiveReport.detailed_report, description: "高保真知识手册，涉及原文事实处以上标 [N] 标注。" },
+    ...(effectiveReport.evaluation_md ? [{ key: "evaluation", label: "评估基线", icon: BarChart3, content: effectiveReport.evaluation_md, description: "质量指标与配额基线：参数召回、断言溯源、耗时与 4 小时外推。" }] : []),
     ...(effectiveReport.highlights_preview || (liveTaskId && reportReady) ? [{ key: "highlights", label: "亮点报告", icon: Presentation, content: effectiveReport.highlights_preview, description: "按亮点主题聚合的图片版 PPT 速览，图文声结合。" }] : []),
     ...(effectiveReport.transcript ? [{ key: "transcript", label: "原文对照", icon: Languages, content: effectiveReport.transcript, description: "编号原文与逐句翻译，用于核对主报告中的 [N] 引用。" }] : []),
     ...(effectiveReport.slides_preview || (liveTaskId && reportReady) ? [{ key: "slides", label: "原图报告", icon: Images, content: effectiveReport.slides_preview, description: "发布会播放过的全部幻灯片，可下载 PDF。" }] : []),
@@ -645,7 +646,7 @@ const ReportViewer = ({ report, onBack, error, onRetry, liveTaskId = null }) => 
                 </>
               )}
             </div>
-          ) : (
+          ) : activeTab === "evaluation" ? null : (
             <button onClick={() => handleEdit(activeTab)} className="report-edit-button"><Edit3 size={15} /> 编辑报告</button>
           )}
         </div>
