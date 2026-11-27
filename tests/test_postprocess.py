@@ -88,8 +88,27 @@ def test_highlights_ppt_layout():
         assert len(prs.slides) == 2, len(prs.slides)
         cover_text = " ".join(sh.text_frame.text for sh in prs.slides[0].shapes if sh.has_text_frame)
         assert "阿维塔06TMax先锋版" in cover_text, cover_text
-        assert "亮点主题一览" in cover_text, cover_text
+        assert "下探一层" in cover_text, cover_text
         print("PASS highlights PPT layout")
+
+
+def test_pdf_footer():
+    from backend.algorithm.slide_capture import export_pdf_with_footer
+    with tempfile.TemporaryDirectory() as d:
+        from PIL import Image as PILImage
+        im = PILImage.new("RGB", (320, 180), "white")
+        im.save(os.path.join(d, "s.jpg"))
+        items = [{"path": "s.jpg", "timestamp_text": "00:00:05"}]
+        pdf = export_pdf_with_footer(d, "t.pdf", items)
+        # 用 pypdf 校验页脚只有时间与页码
+        try:
+            from pypdf import PdfReader
+            text = PdfReader(pdf).pages[0].extract_text()
+            assert "00:00:05" in text and "1 / 1" in text, text
+            assert "OCR" not in text, text
+        except ImportError:
+            pass
+        print("PASS pdf footer")
 
 
 def test_export_degrades_without_deps():
@@ -103,5 +122,6 @@ if __name__ == "__main__":
     test_theme_threads()
     test_slide_evidence_and_config()
     test_highlights_ppt_layout()
+    test_pdf_footer()
     test_export_degrades_without_deps()
     print("ALL POSTPROCESS TESTS PASSED")

@@ -280,57 +280,9 @@ def build_theme_threads(output_dir: str, keyframe_metas: list = None) -> list:
 
 
 def export_keyframe_pdf(output_dir: str, keyframe_metas: list) -> str:
-    """生成带时间戳、章节、OCR 与主题标签的关键帧 PDF。"""
-    if not keyframe_metas:
-        return ""
-    try:
-        from reportlab.lib import colors
-        from reportlab.lib.pagesizes import A4, landscape
-        from reportlab.lib.styles import ParagraphStyle
-        from reportlab.lib.units import cm
-        from reportlab.pdfbase import pdfmetrics
-        from reportlab.pdfbase.cidfonts import UnicodeCIDFont
-        from reportlab.platypus import SimpleDocTemplate, Image, Paragraph, Spacer
-    except ImportError:
-        logging.warning("reportlab 不可用，跳过关键帧 PDF")
-        return ""
-
-    font = "STSong-Light"
-    try:
-        pdfmetrics.registerFont(UnicodeCIDFont(font))
-    except Exception:
-        pass
-    path = str(Path(output_dir) / "keyframes.pdf")
-    width, height = landscape(A4)
-    doc = SimpleDocTemplate(
-        path, pagesize=landscape(A4),
-        leftMargin=1.6 * cm, rightMargin=1.6 * cm,
-        topMargin=1.2 * cm, bottomMargin=1.2 * cm,
-    )
-    style = ParagraphStyle("cn", fontName=font, fontSize=10, leading=14, textColor=colors.black)
-    title_style = ParagraphStyle("title", fontName=font, fontSize=16, leading=20, spaceAfter=8)
-    story = []
-    for meta in keyframe_metas:
-        image_path = Path(output_dir) / meta["path"]
-        if not image_path.exists():
-            continue
-        from PIL import Image as PILImage
-        with PILImage.open(image_path) as im:
-            iw, ih = im.size
-        max_w = width - 3.2 * cm
-        max_h = height - 5.2 * cm
-        scale = min(max_w / iw, max_h / ih)
-        story.append(Paragraph(f"关键帧 {meta['frame_id']} · {meta.get('chapter', '')}", title_style))
-        story.append(Image(str(image_path), width=iw * scale, height=ih * scale))
-        story.append(Spacer(1, 8))
-        ocr = (meta.get("ocr_text") or "").replace("\n", " / ") or "（未识别到文字）"
-        line = (
-            f"时间戳：{meta.get('timestamp_text', '')} ｜ 来源：{meta.get('source_frame') or '章节中点'} ｜ "
-            f"OCR：{ocr[:240]}"
-        )
-        story.append(Paragraph(line, style))
-    doc.build(story)
-    return path
+    """关键帧 PDF：每帧一页，页脚为视频时间与页码，无左下角文字。"""
+    from backend.algorithm.slide_capture import export_pdf_with_footer
+    return export_pdf_with_footer(output_dir, "keyframes.pdf", keyframe_metas)
 
 
 def _extract_config_summary(slides: list) -> dict:
@@ -366,8 +318,39 @@ def _extract_config_summary(slides: list) -> dict:
     return summary
 
 
+def _load_asr_index(output_dir: str) -> list:
+    """读取 ASR 句级时间戳，返回 [(秒, 文本)] 供截图按时间匹配。"""
+    idx = []
+    for path in Path(output_dir).glob("*_asr_result.json"):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            for item in data:
+                for sent in item.get("transcript", []):
+                    st = sent.get("start_time")
+                    text = str(sent.get("sentence") or "").strip()
+                    if st is not None and text:
+                        idx.append((float(st), text))
+        except Exception:
+            continue
+    return sorted(idx)
+
+
+def _asr_near(index: list, timestamp_ms: int, max_lines: int = 2, window: float = 40.0) -> str:
+    """取截图时间点附近（前后 window 秒）的 ASR 原话。"""
+    t = timestamp_ms / 1000.0
+    near = [(abs(ts - t), ts, txt) for ts, txt in index if abs(ts - t) <= window]
+    near.sort()
+    chosen = sorted((ts, txt) for _, ts, txt in near[:max_lines])
+    return " ".join(txt for _, txt in chosen)
+
+
+def _shorten(text: str, limit: int = 60) -> str:
+    text = re.sub(r"\s+", " ", str(text or "")).strip()
+    return text[:limit] + ("…" if len(text) > limit else "")
+
+
 def export_highlights_ppt(output_dir: str, themes: list, keyframe_metas: list) -> str:
-    """生成亮点 PPT：首页配置+亮点总结，后续每主题一页图文汇总。"""
+    """亮点 PPT：首页配置+亮点下探，后续每主题一页，每张截图配图文声解释。"""
     if not themes:
         return ""
     try:
@@ -412,85 +395,104 @@ def export_highlights_ppt(output_dir: str, themes: list, keyframe_metas: list) -
         except Exception:
             slides = []
     config = _extract_config_summary(slides)
+    asr_index = _load_asr_index(output_dir)
 
-    # ===== 第 1 页：配置信息 + 亮点总结 =====
+    # ===== 第 1 页：配置信息 + 亮点下探 =====
     cover = prs.slides.add_slide(blank)
-    add_band(cover, 0, 1.35, (24, 52, 92))
-    add_text(cover, 0.6, 0.28, 12, 0.85, "发布会亮点总结",
-             size=30, bold=True, color=(255, 255, 255))
+    add_band(cover, 0, 1.25, (24, 52, 92))
+    add_text(cover, 0.6, 0.22, 12, 0.85, "发布会亮点总结",
+             size=29, bold=True, color=(255, 255, 255))
     model = config["model"] or "阿维塔 06T Max"
-    add_text(cover, 0.6, 1.55, 12, 0.6, f"车型：{model}", size=21, bold=True)
-    y = 2.2
+    add_text(cover, 0.6, 1.4, 12, 0.55, f"车型：{model}", size=20, bold=True)
+    y = 2.0
     if config["prices"]:
-        add_text(cover, 0.6, y, 12, 0.55,
+        add_text(cover, 0.6, y, 12, 0.5,
                  "限时售价：" + " / ".join(f"{x} 万元" for x in config["prices"][:4]),
-                 size=17, color=(200, 40, 40))
-        y += 0.65
+                 size=16, color=(200, 40, 40))
+        y += 0.6
     if config["specs"]:
-        add_text(cover, 0.6, y, 12, 0.4, "核心参数", size=15, bold=True)
-        add_text(cover, 0.6, y + 0.4, 12.2, 1.2,
-                 "\n".join("• " + x for x in config["specs"][:6]), size=11)
-        y += 1.85
-    add_text(cover, 0.6, y, 12, 0.4, "亮点主题一览", size=15, bold=True)
-    theme_lines = [
-        f"{i + 1}. {t.get('name', '')}（{t.get('evidence_count', 0)} 条证据）"
-        for i, t in enumerate(themes[:8])
-    ]
-    add_text(cover, 0.6, y + 0.4, 12.2, 2.2, "\n".join(theme_lines), size=12)
+        add_text(cover, 0.6, y, 12, 0.4, "核心参数", size=14, bold=True)
+        add_text(cover, 0.6, y + 0.38, 12.2, 1.0,
+                 "\n".join("• " + x for x in config["specs"][:5]), size=10)
+        y += 1.6
+    add_text(cover, 0.6, y, 12, 0.4, "亮点主题（下探一层）", size=14, bold=True)
+    theme_lines = []
+    for i, t in enumerate(themes[:8]):
+        claim = _shorten(t.get("one_line_claim", ""), 34)
+        theme_lines.append(
+            f"{i + 1}. 【{t.get('name', '')}】{claim}（{t.get('evidence_count', 0)} 条证据）"
+        )
+    add_text(cover, 0.6, y + 0.38, 12.2, 2.4, "\n".join(theme_lines), size=11)
 
-    # ===== 后续每页：一个主题的图文汇总，截图集中排布 =====
+    # ===== 后续每页：主题图文声汇总（每页最多 6 张，超量自动续页）=====
+    PER_PAGE = 9
     for theme in themes[:12]:
         evidence = theme.get("evidence", [])
         shots = []
+        asr_all = " ".join(
+            str(e.get("text") or "") for e in evidence if e.get("type") == "asr_window"
+        )
         for e in evidence:
             p = e.get("path", "")
+            ts = e.get("timestamp_text", "")
+            tms = int(e.get("timestamp_ms") or 0)
             if e.get("type") == "slide" and p:
-                shots.append((p, e.get("timestamp_text", "")))
+                shots.append({
+                    "path": p, "ts": ts, "tms": tms,
+                    "ocr": str(e.get("text") or ""),
+                    "asr": _asr_near(asr_index, tms),
+                })
             elif e.get("frame_id"):
                 meta = next((m for m in keyframe_metas if m.get("frame_id") == e["frame_id"]), None)
                 if meta:
-                    shots.append((meta.get("path", ""), meta.get("timestamp_text", "")))
+                    tms = int(float(meta.get("timestamp") or 0) * 1000)
+                    shots.append({
+                        "path": meta.get("path", ""), "ts": meta.get("timestamp_text", ""),
+                        "tms": tms,
+                        "ocr": str(meta.get("ocr_text") or ""),
+                        "asr": _asr_near(asr_index, tms),
+                    })
 
-        slide = prs.slides.add_slide(blank)
-        add_band(slide, 0, 0.9, (24, 52, 92))
-        add_text(slide, 0.5, 0.1, 12.3, 0.7, theme.get("name", ""),
-                 size=23, bold=True, color=(255, 255, 255))
-        add_text(slide, 0.5, 1.0, 12.3, 0.5,
-                 str(theme.get("one_line_claim", ""))[:120], size=12, bold=True)
+        pages = [shots[i:i + PER_PAGE] for i in range(0, len(shots), PER_PAGE)] or [[]]
+        for page_no, page_shots in enumerate(pages, 1):
+            s = prs.slides.add_slide(blank)
+            add_band(s, 0, 0.85, (24, 52, 92))
+            title = theme.get("name", "")
+            if len(pages) > 1:
+                title += f"（{page_no}/{len(pages)}）"
+            add_text(s, 0.5, 0.08, 12.3, 0.68, title,
+                     size=22, bold=True, color=(255, 255, 255))
+            claim = _shorten(theme.get("one_line_claim", ""), 90)
+            add_text(s, 0.5, 0.92, 12.3, 0.45, claim, size=12, bold=True)
 
-        # 缩略图墙：3 列，每页最多 9 张，图片小、集中展示
-        cols, thumb_w, thumb_h = 3, 3.9, 1.9
-        gap_x, gap_y, grid_top = 0.25, 0.12, 1.55
-        shown = shots[:9]
-        for i, (img_rel, ts) in enumerate(shown):
-            image_path = Path(output_dir) / img_rel
-            if not image_path.exists():
-                continue
-            col, row = i % cols, i // cols
-            left = 0.5 + col * (thumb_w + gap_x)
-            top = grid_top + row * (thumb_h + gap_y)
-            try:
-                slide.shapes.add_picture(str(image_path), Inches(left), Inches(top),
+            cols, thumb_w, thumb_h = 3, 3.9, 1.6
+            gap_x, grid_top = 0.25, 1.42
+            cell_h = 1.98
+            for i, shot in enumerate(page_shots):
+                image_path = Path(output_dir) / shot["path"]
+                if not image_path.exists():
+                    continue
+                col, row = i % cols, i // cols
+                left = 0.5 + col * (thumb_w + gap_x)
+                top = grid_top + row * cell_h
+                try:
+                    s.shapes.add_picture(str(image_path), Inches(left), Inches(top),
                                          width=Inches(thumb_w), height=Inches(thumb_h))
-            except Exception:
-                continue
-            add_text(slide, left + 0.05, top + thumb_h - 0.25, thumb_w - 0.1, 0.22, ts,
-                     size=9, color=(255, 255, 255))
+                except Exception:
+                    continue
+                caption = (
+                    f"[{shot['ts']}] 图:{_shorten(shot['ocr'], 18)} ｜ 声:{_shorten(shot['asr'], 22)}"
+                )
+                add_text(s, left + 0.05, top + thumb_h + 0.02, thumb_w - 0.1, 0.36,
+                         caption, size=7, color=(70, 70, 70))
 
-        rows = (len(shown) + cols - 1) // cols
-        text_top = min(grid_top + rows * (thumb_h + gap_y) + 0.05, 7.05)
-        bullets = []
-        for e in evidence:
-            t = str(e.get("text") or "").strip()
-            if t and t not in bullets:
-                bullets.append(t[:80])
-        if bullets:
-            add_text(slide, 0.5, text_top, 12.3, max(0.3, 7.4 - text_top),
-                     " ｜ ".join(bullets[:3]), size=9, color=(90, 90, 90))
+            text_top = grid_top + ((len(page_shots) + cols - 1) // cols) * cell_h + 0.02
+            if text_top < 7.15 and asr_all and page_no == 1:
+                add_text(s, 0.5, text_top, 12.3, max(0.2, 7.3 - text_top),
+                         "解读：" + _shorten(asr_all, 110), size=8, color=(110, 110, 110))
 
     prs.save(path)
     return path
-
 
 def run_postprocess(output_dir: str, video_path: str = None) -> dict:
     """执行全部 P2 后处理，返回产物路径。"""

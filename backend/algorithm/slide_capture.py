@@ -178,51 +178,60 @@ def capture_slides(video_path: str, output_dir: str,
             "change_points": len(points), "candidates": len(candidate_idx)}
 
 
-def export_slides_pdf(output_dir: str, slides: list) -> str:
-    """生成全部幻灯片的 PDF，每页带时间戳与 OCR 文字。"""
-    if not slides:
+def export_pdf_with_footer(output_dir: str, filename: str, items: list,
+                           time_key: str = "timestamp_text") -> str:
+    """通用图片 PDF：每页一张图，页脚仅含视频时间（居中）与页码（右下）。"""
+    items = [x for x in items if (Path(output_dir) / x.get("path", "")).exists()]
+    if not items:
         return ""
     try:
-        from reportlab.lib import colors
         from reportlab.lib.pagesizes import A4, landscape
-        from reportlab.lib.styles import ParagraphStyle
         from reportlab.lib.units import cm
         from reportlab.pdfbase import pdfmetrics
         from reportlab.pdfbase.cidfonts import UnicodeCIDFont
-        from reportlab.platypus import SimpleDocTemplate, Image, Paragraph, Spacer
+        from reportlab.platypus import BaseDocTemplate, PageTemplate, Frame, Image, PageBreak
     except ImportError:
-        logging.warning("reportlab 不可用，跳过幻灯片 PDF")
+        logging.warning("reportlab 不可用，跳过 PDF 导出")
         return ""
 
     font = "STSong-Light"
     try:
         pdfmetrics.registerFont(UnicodeCIDFont(font))
     except Exception:
-        pass
-    path = str(Path(output_dir) / "slides.pdf")
+        font = "Helvetica"
+
+    path = str(Path(output_dir) / filename)
     width, height = landscape(A4)
-    doc = SimpleDocTemplate(
-        path, pagesize=landscape(A4),
-        leftMargin=1.4 * cm, rightMargin=1.4 * cm,
-        topMargin=1.0 * cm, bottomMargin=1.0 * cm,
-    )
-    style = ParagraphStyle("cn", fontName=font, fontSize=9, leading=12, textColor=colors.black)
-    title_style = ParagraphStyle("title", fontName=font, fontSize=14, leading=18, spaceAfter=6)
+    total = len(items)
+    times = {i + 1: str(x.get(time_key, "")) for i, x in enumerate(items)}
+
+    def on_page(canvas, doc):
+        canvas.saveState()
+        canvas.setFont(font, 7)
+        canvas.setFillColorRGB(0.45, 0.45, 0.45)
+        page = canvas.getPageNumber()
+        canvas.drawCentredString(width / 2, 0.45 * cm, times.get(page, ""))
+        canvas.drawRightString(width - 1.2 * cm, 0.45 * cm, f"{page} / {total}")
+        canvas.restoreState()
+
+    frame = Frame(1.2 * cm, 1.1 * cm, width - 2.4 * cm, height - 2.0 * cm, id="body")
+    doc = BaseDocTemplate(path, pagesize=landscape(A4))
+    doc.addPageTemplates([PageTemplate(id="main", frames=[frame], onPage=on_page)])
+
+    from PIL import Image as PILImage
     story = []
-    for slide in slides:
-        image_path = Path(output_dir) / slide["path"]
-        if not image_path.exists():
-            continue
-        from PIL import Image as PILImage
+    for i, item in enumerate(items):
+        image_path = Path(output_dir) / item["path"]
         with PILImage.open(image_path) as im:
             iw, ih = im.size
-        scale = min((width - 2.8 * cm) / iw, (height - 4.2 * cm) / ih)
-        story.append(Paragraph(
-            f"幻灯片 {slide['slide_id']} · {slide['timestamp_text']}", title_style))
-        story.append(Image(str(image_path), width=iw * scale, height=ih * scale))
-        story.append(Spacer(1, 6))
-        ocr = (slide.get("ocr_text") or "").replace("\n", " / ") or "（无文字）"
-        story.append(Paragraph(f"OCR：{ocr[:260]}", style))
-        story.append(Spacer(1, 10))
+        scale = min((width - 2.4 * cm) / iw, (height - 2.4 * cm) / ih)
+        story.append(Image(str(image_path), width=iw * scale, height=ih * scale, hAlign="CENTER"))
+        if i < len(items) - 1:
+            story.append(PageBreak())
     doc.build(story)
     return path
+
+
+def export_slides_pdf(output_dir: str, slides: list) -> str:
+    """生成全部幻灯片 PDF，页脚仅含视频时间与页码。"""
+    return export_pdf_with_footer(output_dir, "slides.pdf", slides)
