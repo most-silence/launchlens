@@ -25,9 +25,10 @@ services:
       # 速度优化（全部可配，限流时调低）：
       # 详细报告章节级并发 3（原串行=1，A/B 实测 4 章 4x 加速且输出一致）
       VIDEO_DEVOUR_CHAPTER_PARALLEL: "3"
-      # 章节内分段并发 5（原 3）、VLM 选帧并发 5（原 4，10 曾触发 429）
+      # 章节内分段并发 5（原 3）；VLM 选帧并发调回 4
+      # V3 实测：并发5 选帧 84.7min（V1 并发4 为 72.2min），5 触发限流反而更慢
       VIDEO_DEVOUR_NOTES_PARALLEL: "5"
-      VIDEO_DEVOUR_VLM_CONCURRENCY: "5"
+      VIDEO_DEVOUR_VLM_CONCURRENCY: "4"
       # LLM 主模型在 settings.json 配置（deepseek-ai/DeepSeek-V3.2，实测比 Xing4.1 快2倍且长文本稳定）
       # 备用模型：主模型持续超时/限流时自动切换，跨厂商避免同一限流池
       VIDEO_DEVOUR_LLM_BACKUP_MODEL: "zai-org/GLM-5.3-Flash"
