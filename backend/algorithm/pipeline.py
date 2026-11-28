@@ -330,7 +330,16 @@ def run_full_pipeline(video_path: str, asr_engine=None, education_level: str = N
             except Exception as e:
                 logging.error("P2 后处理失败，主报告不受影响: %s", e, exc_info=True)
 
-        # 质量与配额基线：纯本地计算，失败不影响主流程
+        # 质量与配额基线：纯本地计算，失败不影响主流程。
+        # 注意：配额基线读 timing_report.json，必须先强制落盘，
+        # 否则评估时该文件尚未写出，配额全为 0（历史 bug）。
+        try:
+            from backend.algorithm import timing as _timing
+            _tracker = _timing.current_tracker()
+            if _tracker:
+                _tracker.write_reports(main_output_path)
+        except Exception as e:
+            logging.warning("评估前落盘耗时报告失败: %s", e)
         try:
             from backend.algorithm.evaluation import run_evaluation
             eval_data = run_evaluation(main_output_path)
