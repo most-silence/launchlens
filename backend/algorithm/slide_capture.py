@@ -202,8 +202,13 @@ def capture_slides(video_path: str, output_dir: str,
 
 
 def export_pdf_with_footer(output_dir: str, filename: str, items: list,
-                           time_key: str = "timestamp_text") -> str:
-    """通用图片 PDF：每页一张图，页脚仅含视频时间（居中）与页码（右下）。"""
+                           time_key: str = "timestamp_text",
+                           show_footer: bool = True) -> str:
+    """通用图片 PDF：每页一张图。
+
+    show_footer=True 时页脚含视频时间（居中）与页码（右下）；
+    False 时为纯图片页（原图报告用，无任何标题/页码/描述文字）。
+    """
     items = [x for x in items if (Path(output_dir) / x.get("path", "")).exists()]
     if not items:
         return ""
@@ -238,8 +243,12 @@ def export_pdf_with_footer(output_dir: str, filename: str, items: list,
         canvas.restoreState()
 
     frame = Frame(1.2 * cm, 1.1 * cm, width - 2.4 * cm, height - 2.0 * cm, id="body")
+    # reportlab 要求 onPage 可调用：无页脚时用空回调（不能传 None）
+    no_footer = lambda canvas, doc_: None
     doc = BaseDocTemplate(path, pagesize=landscape(A4))
-    doc.addPageTemplates([PageTemplate(id="main", frames=[frame], onPage=on_page)])
+    doc.addPageTemplates([PageTemplate(
+        id="main", frames=[frame],
+        onPage=on_page if show_footer else no_footer)])
 
     from PIL import Image as PILImage
     story = []
@@ -256,5 +265,14 @@ def export_pdf_with_footer(output_dir: str, filename: str, items: list,
 
 
 def export_slides_pdf(output_dir: str, slides: list) -> str:
-    """生成全部幻灯片 PDF，页脚仅含视频时间与页码。"""
-    return export_pdf_with_footer(output_dir, "slides.pdf", slides)
+    """生成原图报告 PDF：纯图片页（无标题/页码/描述），并剔除完全识别不到文字的页面。
+
+    演讲者人像、过渡画面等无文字帧不进 PDF——它们对图文核对没有价值。
+    判断以 OCR 结果为准：has_text 为真或 ocr_text 非空即保留。
+    """
+    # 以 OCR 文本为准：has_text 标志历史上有字符串/布尔混用，ocr_text 更可靠
+    kept = [x for x in slides if str(x.get("ocr_text") or "").strip()]
+    skipped = len(slides) - len(kept)
+    if skipped:
+        logging.info("原图报告 PDF：剔除 %d 页无文字画面，保留 %d 页", skipped, len(kept))
+    return export_pdf_with_footer(output_dir, "slides.pdf", kept, show_footer=False)

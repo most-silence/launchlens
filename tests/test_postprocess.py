@@ -125,6 +125,31 @@ def test_pdf_footer():
         print("PASS pdf footer")
 
 
+def test_slides_pdf_no_footer_and_no_blank_pages():
+    """原图报告 PDF：纯图片无页脚，且剔除完全无文字的页面。"""
+    from backend.algorithm.slide_capture import export_slides_pdf
+    with tempfile.TemporaryDirectory() as d:
+        from PIL import Image as PILImage
+        os.makedirs(os.path.join(d, "slides"), exist_ok=True)
+        for name in ("a.jpg", "b.jpg", "c.jpg"):
+            PILImage.new("RGB", (320, 180), "white").save(os.path.join(d, "slides", name))
+        slides = [
+            {"path": "slides/a.jpg", "timestamp_text": "00:00:01", "ocr_text": "价格 19.99 万", "has_text": True},
+            {"path": "slides/b.jpg", "timestamp_text": "00:00:05", "ocr_text": "", "has_text": False},
+            {"path": "slides/c.jpg", "timestamp_text": "00:00:09", "ocr_text": "续航 652 公里", "has_text": True},
+        ]
+        pdf = export_slides_pdf(d, slides)
+        assert pdf and os.path.exists(pdf)
+        # 页数应为 2（剔除无文字的 b 页）
+        import re
+        data = open(pdf, "rb").read()
+        pages = len(re.findall(rb"/Type\s*/Page[^s]", data))
+        assert pages == 2, f"应为 2 页，实际 {pages}"
+        # 无页码页脚
+        assert b"1 / 2" not in data
+        print("PASS slides pdf no footer + no blank pages")
+
+
 def test_meaningful_text():
     from backend.algorithm.slide_capture import _meaningful_text
     assert _meaningful_text('') is False
@@ -185,6 +210,7 @@ if __name__ == "__main__":
     test_slide_evidence_and_config()
     test_highlights_ppt_layout()
     test_pdf_footer()
+    test_slides_pdf_no_footer_and_no_blank_pages()
     test_meaningful_text()
     test_slide_capture_reuse()
     test_preview_html()
