@@ -147,7 +147,10 @@ def test_slides_pdf_no_footer_and_no_blank_pages():
         assert pages == 2, f"应为 2 页，实际 {pages}"
         # 无页码页脚
         assert b"1 / 2" not in data
-        print("PASS slides pdf no footer + no blank pages")
+        # 无白边：MediaBox 应贴合图片尺寸（320x180 px @96dpi = 240x135 pt），不是 A4
+        mb = re.findall(rb"/MediaBox\s*\[([^\]]+)\]", data)
+        assert mb and b"240 135" in mb[0], f"MediaBox 应贴合图片，实际 {mb[:1]}"
+        print("PASS slides pdf no footer + no blank pages + full bleed")
 
 
 def test_meaningful_text():

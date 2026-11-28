@@ -264,6 +264,36 @@ def export_pdf_with_footer(output_dir: str, filename: str, items: list,
     return path
 
 
+def export_pdf_full_bleed(output_dir: str, filename: str, items: list) -> str:
+    """无白边图片 PDF：每页尺寸等于图片尺寸，图片从 (0,0) 铺满整页。
+
+    用于原图报告：不留 A4 页边距、不加任何文字，PDF 里只有图片本身。
+    """
+    items = [x for x in items if (Path(output_dir) / x.get("path", "")).exists()]
+    if not items:
+        return ""
+    try:
+        from reportlab.pdfgen import canvas as pdfcanvas
+        from PIL import Image as PILImage
+    except ImportError:
+        logging.warning("reportlab/PIL 不可用，跳过 PDF 导出")
+        return ""
+
+    path = str(Path(output_dir) / filename)
+    c = pdfcanvas.Canvas(path, pageCompression=1)
+    for item in items:
+        image_path = Path(output_dir) / item["path"]
+        with PILImage.open(image_path) as im:
+            iw, ih = im.size
+        # 像素按 96 DPI 换算为 pt，避免页面物理尺寸过大（比例不变、无白边）
+        pt_w, pt_h = iw * 72.0 / 96.0, ih * 72.0 / 96.0
+        c.setPageSize((pt_w, pt_h))
+        c.drawImage(str(image_path), 0, 0, width=pt_w, height=pt_h)
+        c.showPage()
+    c.save()
+    return path
+
+
 def export_slides_pdf(output_dir: str, slides: list) -> str:
     """生成原图报告 PDF：纯图片页（无标题/页码/描述），并剔除完全识别不到文字的页面。
 
@@ -275,4 +305,4 @@ def export_slides_pdf(output_dir: str, slides: list) -> str:
     skipped = len(slides) - len(kept)
     if skipped:
         logging.info("原图报告 PDF：剔除 %d 页无文字画面，保留 %d 页", skipped, len(kept))
-    return export_pdf_with_footer(output_dir, "slides.pdf", kept, show_footer=False)
+    return export_pdf_full_bleed(output_dir, "slides.pdf", kept)
