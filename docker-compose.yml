@@ -22,6 +22,12 @@ services:
       VIDEO_DEVOUR_REWRITE_BATCH: "20"
       # 原图报告：无实质文字的人像页按 30 秒稀疏采样，0 表示完全跳过
       VIDEO_DEVOUR_SLIDE_BLANK_GAP: "30"
+      # 速度优化（全部可配，限流时调低）：
+      # 详细报告章节级并发 3（原串行=1，A/B 实测 4 章 4x 加速且输出一致）
+      VIDEO_DEVOUR_CHAPTER_PARALLEL: "3"
+      # 章节内分段并发 5（原 3）、VLM 选帧并发 5（原 4，10 曾触发 429）
+      VIDEO_DEVOUR_NOTES_PARALLEL: "5"
+      VIDEO_DEVOUR_VLM_CONCURRENCY: "5"
     volumes:
       - ./data:/app/data
     restart: unless-stopped

@@ -385,9 +385,12 @@ def generate_final_report(detailed_outline_path, output_dir, education_level: st
 #
 # 单次生成的原文上限（按行/句子边界切分，超长章节分段生成后再合并，
 # 而不是把原文截断——原文必须完整呈现）。
-NOTES_CHUNK_CHARS = 3500
+NOTES_CHUNK_CHARS = int(os.getenv("VIDEO_DEVOUR_NOTES_CHUNK_CHARS", "3500"))
 # 分段笔记生成的并发度；长视频（10 万字级）串行要近 20 分钟，适度并发才能实用。
-NOTES_PARALLEL = 3
+# 可配：接口稳时调高提速，限流时调低避免雪崩。
+NOTES_PARALLEL = max(1, int(os.getenv("VIDEO_DEVOUR_NOTES_PARALLEL", "3")))
+# 章节级并发：各章高保真生成互不依赖，串行是长视频的主要瓶颈之一。
+CHAPTER_PARALLEL = max(1, int(os.getenv("VIDEO_DEVOUR_CHAPTER_PARALLEL", "1")))
 # 分段数不超过该值时合并成一份连贯笔记；更多段时直接顺序拼接，
 # 避免单次合并要吞下数万字、反而成为最慢的一步。
 NOTES_MERGE_MAX_SEGMENTS = 3
@@ -857,7 +860,18 @@ def generate_detailed_report(detailed_outline_path, output_dir, education_level:
             parts.append("\n## 内容思维导图\n")
             parts.append(mindmap + "\n")
 
-        for heading in level2:
+        # 章节级高保真生成：各章互不依赖，可并发。pool.map 保序，输出与串行完全一致。
+        # CHAPTER_PARALLEL=1 时退回原串行路径，便于 A/B 验证与回退。
+        chapter_workers = max(1, min(CHAPTER_PARALLEL, len(level2)))
+        if chapter_workers == 1:
+            chapter_texts = [_highfidelity(h) for h in level2]
+        else:
+            from concurrent.futures import ThreadPoolExecutor
+            logging.info("详细报告章节级并发：%d 章 / %d workers", len(level2), chapter_workers)
+            with ThreadPoolExecutor(max_workers=chapter_workers) as pool:
+                chapter_texts = list(pool.map(_highfidelity, level2))
+
+        for heading, hf_text in zip(level2, chapter_texts):
             chunks = chapter_chunks.get(heading) or []
             parts.append(f"\n## {heading}\n")
             img = section_images.get(heading)
@@ -866,7 +880,7 @@ def generate_detailed_report(detailed_outline_path, output_dir, education_level:
             if chunks:
                 parts.append(f"*本章对应视频 {_mmss(chunks[0]['start'])} - "
                              f"{_mmss(chunks[-1]['end'])}*\n")
-            parts.append(_highfidelity(heading) + "\n")
+            parts.append(hf_text + "\n")
 
         report_content = "\n".join(parts)
         # 清理 LLM 编造的外链图片
