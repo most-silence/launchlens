@@ -119,13 +119,38 @@ function SettingsPage() {
   const [chosenProvider, setChosenProvider] = useState({ llm: null, vlm: null })
 
   const setField = (key, value) => {
-    setForm(prev => ({ ...prev, [key]: value }))
-    // 手动改 URL/模型时，清掉主动选择的供应商，回到按 URL 推断（通常是 custom）
-    if (key === 'llm_api_url' || key === 'llm_model_type' ||
-        key === 'vlm_api_url' || key === 'vlm_model_type') {
-      const section = key.startsWith('llm') ? 'llm' : 'vlm'
-      setChosenProvider(prev => ({ ...prev, [section]: null }))
-    }
+    setForm(prev => {
+      const next = { ...prev, [key]: value }
+      // 正在编辑某个自定义供应商时，把 key/url/model 的改动同步回模型链
+      const section = key.startsWith('llm') ? 'llm' : key.startsWith('vlm') ? 'vlm' : null
+      const active = chosenProvider[section]
+      if (section && typeof active === 'string' && active.startsWith('custom:')) {
+        const idx = Number(active.split(':')[1])
+        const modelsKey = `${section}_models`
+        const fieldMap = {
+          [`${section}_api_key`]: 'api_key',
+          [`${section}_api_url`]: 'api_url',
+          [`${section}_model_type`]: 'model',
+        }
+        const field = fieldMap[key]
+        if (field && Number.isInteger(idx)) {
+          try {
+            let arr = JSON.parse(prev[modelsKey] || '[]')
+            if (Array.isArray(arr) && arr[idx]) {
+              arr = arr.map((it, i) => i === idx ? { ...it, [field]: value } : it)
+              next[modelsKey] = JSON.stringify(arr)
+            }
+          } catch { /* 模型链格式异常时忽略同步 */ }
+        }
+      }
+      // 手动改 URL/模型时（非自定义供应商编辑态），清掉主动选择回到 URL 推断
+      if ((key === 'llm_api_url' || key === 'llm_model_type' ||
+           key === 'vlm_api_url' || key === 'vlm_model_type') &&
+          !(typeof active === 'string' && active.startsWith('custom:'))) {
+        setChosenProvider(p => ({ ...p, [section]: null }))
+      }
+      return next
+    })
     if (key === 'asr_mode' && value === 'offline') checkOffline()
   }
 
@@ -279,6 +304,45 @@ function SettingsPage() {
 
   const ProviderChips = ({ section }) => {
     const active = detectProvider(section)
+    const modelsKey = section === 'llm' ? 'llm_models' : 'vlm_models'
+    const keyField = section === 'llm' ? 'llm_api_key' : 'vlm_api_key'
+    const urlField = section === 'llm' ? 'llm_api_url' : 'vlm_api_url'
+    const modelField = section === 'llm' ? 'llm_model_type' : 'vlm_model_type'
+    let extras = []
+    try { extras = JSON.parse(form[modelsKey] || '[]') } catch { extras = [] }
+    if (!Array.isArray(extras)) extras = []
+
+    // 点自定义供应商芯片：把它的配置填回下方表单，成为当前编辑对象
+    const pickExtra = (idx) => {
+      const ep = extras[idx]
+      setForm(prev => ({
+        ...prev,
+        [keyField]: ep.api_key || '',
+        [urlField]: ep.api_url || '',
+        [modelField]: ep.model || '',
+      }))
+      setChosenProvider(prev => ({ ...prev, [section]: `custom:${idx}` }))
+    }
+
+    // 点 +：复刻当前表单配置，新增一个供应商（同一供应商换模型即可）
+    const addExtra = () => {
+      const next = [...extras, {
+        model: form[modelField] || '',
+        api_key: form[keyField] || '',
+        api_url: form[urlField] || '',
+      }]
+      setField(modelsKey, JSON.stringify(next))
+      setChosenProvider(prev => ({ ...prev, [section]: `custom:${next.length - 1}` }))
+    }
+
+    const removeExtra = (idx) => {
+      const next = extras.filter((_, i) => i !== idx)
+      setField(modelsKey, JSON.stringify(next))
+      if (active === `custom:${idx}`) {
+        setChosenProvider(prev => ({ ...prev, [section]: 'custom' }))
+      }
+    }
+
     return (
       <div className="flex flex-wrap items-center gap-2 mb-3">
         {PROVIDER_PRESETS[section].map(prov => (
@@ -305,6 +369,31 @@ function SettingsPage() {
         >
           自定义
         </button>
+        {/* 已添加的自定义供应商：点击切换下方表单编辑 */}
+        {extras.map((ep, idx) => (
+          <span key={idx} className={`inline-flex items-center gap-1 pl-3 pr-1.5 py-1 rounded-full text-xs border-2 transition ${
+            active === `custom:${idx}`
+              ? 'border-primary-500 bg-primary-50 text-primary-700'
+              : 'border-gray-200 text-gray-600'
+          }`}>
+            <button type="button" onClick={() => pickExtra(idx)} title="编辑此供应商">
+              {ep.model || `自定义 ${idx + 1}`}
+            </button>
+            <button type="button" onClick={() => removeExtra(idx)} title="移除"
+              className="p-0.5 rounded-full hover:bg-red-100 hover:text-red-600">
+              <Trash2 className="w-3 h-3" />
+            </button>
+          </span>
+        ))}
+        {/* 加号：复刻当前供应商，追加一个可切换的自定义供应商 */}
+        <button
+          type="button"
+          onClick={addExtra}
+          title="复刻当前供应商，新增一个可切换的供应商"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium border-2 border-dashed border-gray-300 text-gray-600 hover:border-primary-400 hover:text-primary-700 transition"
+        >
+          <Plus className="w-3.5 h-3.5" /> 加供应商
+        </button>
       </div>
     )
   }
@@ -316,70 +405,6 @@ function SettingsPage() {
       <div className={`mt-2 flex items-start space-x-2 text-sm ${result.ok ? 'text-green-700' : 'text-red-700'}`}>
         {result.ok ? <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> : <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />}
         <span>{result.message}</span>
-      </div>
-    )
-  }
-
-  // 多模型容错编辑器：按顺序调用，当前模型限流/超时自动切下一个。
-  // value 为 JSON 字符串数组 [{model, api_key, api_url}]，留空则用上方的单模型配置。
-  const ModelListEditor = ({ section, value, onChange }) => {
-    let items = []
-    try { items = JSON.parse(value || '[]') } catch { items = [] }
-    if (!Array.isArray(items)) items = []
-    const commit = (next) => onChange(JSON.stringify(next))
-    const update = (i, field, v) => {
-      const next = items.map((it, idx) => idx === i ? { ...it, [field]: v } : it)
-      commit(next)
-    }
-    return (
-      <div className="md:col-span-2 mt-2">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-semibold text-gray-600">
-            备用模型链（可选，按顺序容错；留空则只用上方单模型）
-          </span>
-          <button type="button"
-            onClick={() => {
-              // 复刻上一行的供应商配置（key/url），只留空模型名让用户填写。
-              // 第一行没有上一行时，继承上方主配置的 key/url。
-              const prev = items[items.length - 1]
-              const urlField = section === 'llm' ? 'llm_api_url' : 'vlm_api_url'
-              commit([...items, {
-                model: '',
-                api_key: prev ? (prev.api_key || '') : '',
-                api_url: prev ? (prev.api_url || '') : (form[urlField] || ''),
-              }])
-            }}
-            className="flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-primary-50 text-primary-700 hover:bg-primary-100 transition">
-            <Plus className="w-3.5 h-3.5" /> 加一个供应商（复刻上一行）
-          </button>
-        </div>
-        {items.length === 0 && (
-          <p className="text-xs text-gray-400">未配置备用模型。点击"添加模型"可在主模型失败时自动切换。</p>
-        )}
-        {items.map((it, i) => (
-          <div key={i} className="flex flex-wrap items-end gap-2 p-3 mb-2 rounded-lg bg-gray-50 border border-gray-200">
-            <div className="flex-1 min-w-[160px]">
-              <label className="block text-xs text-gray-500 mb-1">模型 #{i + 1}（必填）</label>
-              <input value={it.model || ''} onChange={(e) => update(i, 'model', e.target.value)}
-                placeholder={section === 'llm' ? 'deepseek-ai/DeepSeek-V3.2' : 'step-5-preview'}
-                className="w-full px-3 py-2 rounded border border-gray-300 text-sm outline-none focus:ring-2 focus:ring-primary-500" />
-            </div>
-            <div className="flex-1 min-w-[140px]">
-              <label className="block text-xs text-gray-500 mb-1">API Key（留空继承主配置）</label>
-              <input type="password" value={it.api_key || ''} onChange={(e) => update(i, 'api_key', e.target.value)}
-                placeholder="继承主配置" className="w-full px-3 py-2 rounded border border-gray-300 text-sm outline-none" />
-            </div>
-            <div className="flex-1 min-w-[180px]">
-              <label className="block text-xs text-gray-500 mb-1">Base URL（留空继承主配置）</label>
-              <input value={it.api_url || ''} onChange={(e) => update(i, 'api_url', e.target.value)}
-                placeholder="继承主配置" className="w-full px-3 py-2 rounded border border-gray-300 text-sm outline-none" />
-            </div>
-            <button type="button" onClick={() => commit(items.filter((_, idx) => idx !== i))}
-              title="移除该模型" className="p-2 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition">
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
-        ))}
       </div>
     )
   }
@@ -648,8 +673,6 @@ function SettingsPage() {
               </div>
             </div>
           </div>
-          <ModelListEditor section="llm" value={form.llm_models}
-            onChange={(v) => setField('llm_models', v)} />
           <button
             onClick={() => handleTest('llm')}
             disabled={testing.llm}
@@ -707,8 +730,6 @@ function SettingsPage() {
               </div>
             </div>
           </div>
-          <ModelListEditor section="vlm" value={form.vlm_models}
-            onChange={(v) => setField('vlm_models', v)} />
           <button
             onClick={() => handleTest('vlm')}
             disabled={testing.vlm}
