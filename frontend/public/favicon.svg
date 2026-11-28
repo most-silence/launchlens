@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#28594b"/><path d="m12 8 12 8-12 8Z" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="LaunchLens icon, organic">
+  <title>LaunchLens 图标 · 自然有机</title>
+  <rect width="64" height="64" rx="20" fill="#faf6f1"/>
+  <path d="M32 10 C46 10 54 20 54 32 C54 44 44 54 32 54 C20 54 10 46 10 32 C10 20 18 10 32 10 Z" fill="#e9e0d4"/>
+  <path d="M32 16 C43 16 48 23 48 32 C48 41 41 48 32 48 C23 48 16 43 16 32 C16 23 21 16 32 16 Z"
+        fill="none" stroke="#5c4033" stroke-width="2.5" stroke-linecap="round"
+        stroke-dasharray="88 18" transform="rotate(-18 32 32)"/>
+  <path d="M26 36 L36 25 L40 37 Z" fill="#8b9d77"/>
+  <circle cx="23" cy="24" r="3.5" fill="#d4a373"/>
+</svg>

@@ -4,8 +4,8 @@
 
 单个可执行文件承担两个角色，避免多 EXE 与 .app 内路径问题：
 
-    VideoDevour              → 桌面壳：拉起自身子进程（--backend-only）并开窗口
-    VideoDevour --backend-only → 后端服务：uvicorn 托管 API + 前端产物
+    LaunchLens              → 桌面壳：拉起自身子进程（--backend-only）并开窗口
+    LaunchLens --backend-only → 后端服务：uvicorn 托管 API + 前端产物
 
 壳通过 sys.executable 派生后端，因此冻结后无需在包内查找第二个可执行文件。
 """

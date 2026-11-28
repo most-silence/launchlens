@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="LaunchLens icon, tech">
+  <title>LaunchLens 图标 · 科技克制</title>
+  <rect width="64" height="64" rx="14" fill="#5c4033"/>
+  <circle cx="32" cy="32" r="21" fill="none" stroke="#faf6f1" stroke-width="2.5"/>
+  <circle cx="32" cy="32" r="14" fill="none" stroke="#8b9d77" stroke-width="1.5"/>
+  <circle cx="32" cy="32" r="7" fill="none" stroke="#d4a373" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <path d="M32 8 L32 13 M32 51 L32 56 M8 32 L13 32 M51 32 L56 32"
+        stroke="#faf6f1" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="3" fill="#faf6f1"/>
+</svg>

@@ -858,7 +858,7 @@ function SettingsPage() {
           </div>
           {!isDesktopClient() && (
             <p className="mt-3 text-xs text-amber-600">
-              应用内登录读取仅在桌面客户端（VideoDevour 应用）中可用；当前为浏览器模式，请使用下方一键读取或手动粘贴。
+              应用内登录读取仅在桌面客户端（LaunchLens 应用）中可用；当前为浏览器模式，请使用下方一键读取或手动粘贴。
             </p>
           )}
           {loginCapture.message && (

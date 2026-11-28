@@ -40,7 +40,7 @@ function Header({ currentView, onNavigate, onBackToUpload, currentTask, onBackTo
               <Video className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">VideoDevour</h1>
+              <h1 className="text-2xl font-bold text-gray-900">LaunchLens</h1>
               <p className="text-xs text-gray-500">智能视频分析工具</p>
             </div>
           </motion.div>

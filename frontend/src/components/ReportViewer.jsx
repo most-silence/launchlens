@@ -259,14 +259,14 @@ const ReportViewer = ({ report, onBack, error, onRetry, liveTaskId = null }) => 
   // 动态更新页面标题
   useEffect(() => {
     if (report && report.video_name) {
-      document.title = `${report.video_name} - 分析报告 | VideoDevour`;
+      document.title = `${report.video_name} - 情报报告 | LaunchLens`;
     } else {
-      document.title = "视频分析报告 | VideoDevour";
+      document.title = "视频情报报告 | LaunchLens";
     }
     
     // 组件卸载时恢复默认标题
     return () => {
-      document.title = "VideoDevour · 视频知识工作台";
+      document.title = "LaunchLens · 发布会情报工作台";
     };
   }, [report]);
 
@@ -667,7 +667,7 @@ const ReportViewer = ({ report, onBack, error, onRetry, liveTaskId = null }) => 
               <div className="report-empty"><Timer size={28} /><h2>{liveTaskId ? `${currentTab.label}生成中…` : `暂时没有${currentTab.label}`}</h2><p>{liveTaskId ? "处理仍在进行，本页每 5 秒自动刷新，完成后自动显示。" : "该任务尚未生成这份内容，可以先查看其他报告。"}</p></div>
             )}
           </article>
-          <footer className="report-reading-footer"><span>VideoDevour</span><span>从视频中汲取知识，让思考持续生长。</span></footer>
+          <footer className="report-reading-footer"><span>LaunchLens</span><span>从发布会到情报，让每个决策有据可依。</span></footer>
         </div>
       </section>
     </div>

@@ -1,4 +1,4 @@
-# 🍽️ VideoDevour | 智能视频到报告生成器
+# 🔍 LaunchLens | 发布会情报工作台
 
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -28,7 +28,7 @@
 
 ## 🎯 项目简介
 
-**VideoDevour（吃掉视频）** 是一个专注于从视频中提取和生成结构化报告的智能工具。我们的目标是自动完成从原始视频到高质量图文报告的转换过程。
+**LaunchLens（发布会洞察之镜）** 是一个专注于从视频中提取和生成结构化报告的智能工具。我们的目标是自动完成从原始视频到高质量图文报告的转换过程。
 
 ### 💡 核心价值
 > **"吃掉视频，输出一份报告"**  
@@ -177,7 +177,7 @@ python3 .agents/skills/videodevour/scripts/devour.py library search "关键词" 
 
 ## 🖥️ Windows 桌面客户端
 
-不熟悉命令行也没关系：VideoDevour 提供 Windows 桌面客户端，双击即可使用，
+不熟悉命令行也没关系：LaunchLens 提供 Windows 桌面客户端，双击即可使用，
 无需安装 Python、Node 或任何依赖。启动后是一个独立窗口，所有功能都在界面里完成。
 
 **完整的分步图文教程（含每步截图与常见问题）见
@@ -273,7 +273,7 @@ pip install -r requirements.txt
 1. 浏览器打开 [yuanbao.tencent.com](https://yuanbao.tencent.com) 并登录（微信扫码即可）
 2. 按 `F12` 打开开发者工具 → 切到 **Network（网络）** 标签 → 刷新页面
 3. 在请求列表中点击任意一条发往 `yuanbao.tencent.com` 的请求 → 找到 **Request Headers（请求标头）** 下的 `Cookie:` → 右键/手动复制**完整**值
-4. 打开 VideoDevour 设置控制台（主页入口，或任意页面右下角 ⚙ 悬浮按钮）→「微信视频号」→ 粘贴到 **元宝 Cookie** → 保存设置
+4. 打开 LaunchLens 设置控制台（主页入口，或任意页面右下角 ⚙ 悬浮按钮）→「微信视频号」→ 粘贴到 **元宝 Cookie** → 保存设置
 
 不走 WebUI 的等价方式（二选一即可）：
 

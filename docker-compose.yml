@@ -1,8 +1,8 @@
 services:
-  videodevour:
+  launchlens:
     build: .
-    image: videodevour:local
-    container_name: videodevour
+    image: launchlens:local
+    container_name: launchlens
     ports:
       - "8400:8000"
     environment:
