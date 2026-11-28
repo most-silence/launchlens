@@ -49,7 +49,7 @@ function SplitViewEditor({ initialMarkdown, onSave, onCancel, imageBaseDir = '' 
             <h2 className="text-lg font-bold text-gray-900">编辑报告</h2>
             
             {/* 视图模式切换 */}
-            <div className="flex items-center space-x-1 bg-gray-100 rounded-lg p-1">
+            <div className="flex items-center space-x-1 bg-gray-100 rounded-2xl p-1">
               <ViewButton
                 active={viewMode === 'editor'}
                 onClick={() => setViewMode('editor')}
@@ -75,8 +75,7 @@ function SplitViewEditor({ initialMarkdown, onSave, onCancel, imageBaseDir = '' 
           <div className="flex items-center space-x-3">
             <motion.button
               onClick={onCancel}
-              className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors flex items-center space-x-2"
-              whileHover={{ scale: 1.02 }}
+              className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-2xl transition-colors flex items-center space-x-2"
               whileTap={{ scale: 0.98 }}
             >
               <X className="w-4 h-4" />
@@ -86,8 +85,7 @@ function SplitViewEditor({ initialMarkdown, onSave, onCancel, imageBaseDir = '' 
             <motion.button
               onClick={handleSave}
               disabled={isSaving}
-              className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              whileHover={{ scale: 1.02 }}
+              className="px-6 py-2 bg-primary-600 text-white rounded-2xl hover:bg-primary-700 transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
               whileTap={{ scale: 0.98 }}
             >
               <Save className="w-4 h-4" />
@@ -132,7 +130,7 @@ function SplitViewEditor({ initialMarkdown, onSave, onCancel, imageBaseDir = '' 
                 viewMode === 'split' ? 'w-1/2' : 'w-full'
               } bg-gray-50 overflow-auto p-12`}
             >
-              <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg p-12">
+              <div className="max-w-4xl mx-auto bg-white rounded-3xl shadow-lg p-12">
                 <div className="prose prose-lg max-w-none">
                   <ReactMarkdown 
                     remarkPlugins={[remarkGfm]}
@@ -154,7 +152,7 @@ function SplitViewEditor({ initialMarkdown, onSave, onCancel, imageBaseDir = '' 
                             src={imageSrc} 
                             alt={alt} 
                             {...props}
-                            className="max-w-full h-auto rounded-lg shadow-sm"
+                            className="max-w-full h-auto rounded-2xl shadow-sm"
                             loading="lazy"
                           />
                         );

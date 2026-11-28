@@ -189,7 +189,7 @@ function SlashMenu() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -10, scale: 0.95 }}
         transition={{ duration: 0.15 }}
-        className="fixed z-50 bg-white rounded-xl shadow-2xl border border-gray-200 w-80 max-h-96 overflow-y-auto"
+        className="fixed z-50 bg-white rounded-3xl shadow-2xl border border-gray-200 w-80 max-h-96 overflow-y-auto"
         style={{
           top: `${position.top}px`,
           left: `${position.left}px`,
@@ -201,14 +201,13 @@ function SlashMenu() {
               key={command.id}
               ref={index === selectedIndex ? selectedItemRef : null}
               onClick={() => handleSelectCommand(command)}
-              className={`w-full text-left px-4 py-3 rounded-lg transition-all flex items-center space-x-3 ${
+              className={`w-full text-left px-4 py-3 rounded-2xl transition-all flex items-center space-x-3 ${
                 index === selectedIndex
                   ? 'bg-primary-50 border-primary-200'
                   : 'hover:bg-gray-50'
               }`}
-              whileHover={{ x: 2 }}
             >
-              <div className="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-gray-100 rounded-lg text-xl">
+              <div className="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-gray-100 rounded-2xl text-xl">
                 {command.icon}
               </div>
               <div className="flex-1 min-w-0">

@@ -101,7 +101,7 @@ function LibraryArticlePage() {
     if (src && !src.startsWith('http') && !src.startsWith('data:') && !src.startsWith('/')) {
       imageSrc = `/static/${outputDir ? outputDir + '/' : ''}${src}`
     }
-    return <img src={imageSrc} alt={alt} {...props} className="max-w-full h-auto rounded-lg shadow-sm my-4" loading="lazy" />
+    return <img src={imageSrc} alt={alt} {...props} className="max-w-full h-auto rounded-2xl shadow-sm my-4" loading="lazy" />
   }
 
   return (
@@ -123,7 +123,7 @@ function LibraryArticlePage() {
                     onClick={speak}
                     disabled={ttsLoading}
                     title="调用阶跃星辰 TTS 朗读本文（需在设置页配置阶跃星辰 API Key）"
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 disabled:opacity-60"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-2xl border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 disabled:opacity-60"
                   >
                     {ttsLoading ? <Loader2 className="w-4 h-4 animate-spin" />
                       : speaking ? <Square className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -134,7 +134,7 @@ function LibraryArticlePage() {
                   <button
                     onClick={repair}
                     disabled={repairing}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 text-sm font-medium hover:bg-amber-100 disabled:opacity-60"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-2xl border border-amber-300 bg-amber-50 text-amber-800 text-sm font-medium hover:bg-amber-100 disabled:opacity-60"
                     title="该文体生成时报告还没插入关键帧，因此没有配图；点此基于完整报告重新生成"
                   >
                     {repairing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
@@ -147,7 +147,7 @@ function LibraryArticlePage() {
                       href={`/api/library/article/${docId}/html/download${runId ? `?run_id=${encodeURIComponent(runId)}&` : '?'}fmt=png`}
                       download=""
                       title="无头 Chrome 渲染全页长图（需本机装有 Chrome/Edge）"
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-medium hover:bg-primary-700"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-primary-600 text-white text-sm font-medium hover:bg-primary-700"
                     >
                       <ImageDown className="w-4 h-4" />
                       导出 PNG
@@ -155,7 +155,7 @@ function LibraryArticlePage() {
                     <a
                       href={`/api/library/article/${docId}/html/download${runId ? `?run_id=${encodeURIComponent(runId)}&` : '?'}fmt=pdf`}
                       download=""
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-2xl border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50"
                     >
                       <FileDown className="w-4 h-4" />
                       导出 PDF
@@ -163,7 +163,7 @@ function LibraryArticlePage() {
                     <a
                       href={`/api/library/article/${docId}/html/download${runId ? `?run_id=${encodeURIComponent(runId)}&` : '?'}fmt=html`}
                       download=""
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-2xl border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50"
                     >
                       <Download className="w-4 h-4" />
                       下载 HTML
@@ -174,7 +174,7 @@ function LibraryArticlePage() {
                     <a
                       href={`/api/library/article/${docId}/${scope}/download${runId ? `?run_id=${encodeURIComponent(runId)}&` : '?'}fmt=md`}
                       download=""
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-medium hover:bg-primary-700"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-primary-600 text-white text-sm font-medium hover:bg-primary-700"
                     >
                       <Download className="w-4 h-4" />
                       下载 .md
@@ -182,7 +182,7 @@ function LibraryArticlePage() {
                     <a
                       href={`/api/library/article/${docId}/${scope}/download${runId ? `?run_id=${encodeURIComponent(runId)}&` : '?'}fmt=pdf`}
                       download=""
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-2xl border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50"
                     >
                       <FileDown className="w-4 h-4" />
                       下载 PDF
@@ -197,9 +197,9 @@ function LibraryArticlePage() {
 
       <main className="container mx-auto px-4 py-8 max-w-4xl">
         {error ? (
-          <div className="bg-white rounded-xl shadow p-10 text-center text-red-600">{error}</div>
+          <div className="bg-white rounded-3xl shadow p-10 text-center text-red-600">{error}</div>
         ) : !article ? (
-          <div className="bg-white rounded-xl shadow p-10 text-center">
+          <div className="bg-white rounded-3xl shadow p-10 text-center">
             <Loader2 className="w-10 h-10 text-primary-500 mx-auto mb-3 animate-spin" />
             <p className="text-gray-500 text-sm">加载中…</p>
           </div>
@@ -207,7 +207,7 @@ function LibraryArticlePage() {
           <motion.article
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-xl shadow-lg p-10"
+            className="bg-white rounded-3xl shadow-lg p-10"
           >
             <div className="article-meta flex items-center gap-2 mb-4 text-xs text-gray-400">
               <span className="px-2 py-0.5 rounded bg-primary-50 text-primary-700 font-medium">{article.label}</span>
@@ -233,7 +233,7 @@ function LibraryArticlePage() {
                 <iframe
                   title="HTML 速读页"
                   srcDoc={article.content}
-                  className="w-full rounded-lg border border-gray-200 bg-[#f6f6f3]"
+                  className="w-full rounded-2xl border border-gray-200 bg-[#f6f6f3]"
                   style={{ height: '80vh' }}
                 />
               ) : (

@@ -34,10 +34,9 @@ function Header({ currentView, onNavigate, onBackToUpload, currentTask, onBackTo
           <motion.div 
             className="flex items-center space-x-3 cursor-pointer"
             onClick={onBackToUpload}
-            whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
-            <div className="w-12 h-12 bg-primary-600 rounded-xl flex items-center justify-center">
+            <div className="w-12 h-12 bg-primary-600 rounded-3xl flex items-center justify-center">
               <Video className="w-7 h-7 text-white" />
             </div>
             <div>
@@ -51,7 +50,7 @@ function Header({ currentView, onNavigate, onBackToUpload, currentTask, onBackTo
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="flex items-center space-x-3 bg-blue-50 border border-blue-200 rounded-lg px-4 py-2"
+              className="flex items-center space-x-3 bg-blue-50 border border-blue-200 rounded-2xl px-4 py-2"
             >
               <div className="flex items-center space-x-2">
                 <Play className="w-4 h-4 text-blue-600" />
@@ -90,7 +89,7 @@ function Header({ currentView, onNavigate, onBackToUpload, currentTask, onBackTo
             <button
               onClick={() => navigate('/library')}
               title="个人文档库（跨任务检索）"
-              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-gray-700 hover:border-primary-400 hover:text-primary-600 transition-colors text-sm font-medium"
+              className="flex items-center gap-2 px-4 py-2 rounded-2xl border border-gray-200 text-gray-700 hover:border-primary-400 hover:text-primary-600 transition-colors text-sm font-medium"
             >
               <BookOpen className="w-4 h-4" />
               文档库
@@ -115,8 +114,7 @@ function NavButton({ icon, label, active, onClick, variant = 'default' }) {
   return (
     <motion.button
       onClick={onClick}
-      className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-medium transition-colors ${getButtonStyles()}`}
-      whileHover={{ scale: 1.05 }}
+      className={`flex items-center space-x-2 px-4 py-2 rounded-2xl font-medium transition-colors ${getButtonStyles()}`}
       whileTap={{ scale: 0.95 }}
     >
       {icon}

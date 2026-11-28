@@ -20,14 +20,14 @@ function VideoBlock({ attributes, children, element }) {
     <div {...attributes} className="my-4">
       <div contentEditable={false} className="relative group">
         <div
-          className={`relative transition-all rounded-lg overflow-hidden ${
+          className={`relative transition-all rounded-2xl overflow-hidden ${
             selected && focused ? 'ring-2 ring-primary-500 ring-offset-2' : ''
           }`}
         >
           <video
             src={url}
             controls
-            className="w-full max-w-3xl mx-auto rounded-lg shadow-md"
+            className="w-full max-w-3xl mx-auto rounded-2xl shadow-md"
           />
 
           {/* 删除按钮 */}
@@ -35,7 +35,7 @@ function VideoBlock({ attributes, children, element }) {
             <div className="absolute top-2 right-2">
               <button
                 onClick={handleDelete}
-                className="p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors shadow-lg"
+                className="p-2 bg-red-500 text-white rounded-2xl hover:bg-red-600 transition-colors shadow-lg"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

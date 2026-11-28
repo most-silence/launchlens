@@ -246,7 +246,7 @@ function LibraryVideoPage() {
     if (src && !src.startsWith('http') && !src.startsWith('data:') && !src.startsWith('/')) {
       imageSrc = `/static/${outputDir ? outputDir + '/' : ''}${src}`
     }
-    return <img src={imageSrc} alt={alt} {...props} className="max-w-full h-auto rounded-lg shadow-sm my-4" loading="lazy" />
+    return <img src={imageSrc} alt={alt} {...props} className="max-w-full h-auto rounded-2xl shadow-sm my-4" loading="lazy" />
   }
 
   const currentQuery = activeRun && activeScope
@@ -412,7 +412,7 @@ function LibraryVideoPage() {
                   <iframe
                     title={article.label}
                     srcDoc={article.content}
-                    className="w-full rounded-lg border border-gray-200 bg-[#f6f6f3]"
+                    className="w-full rounded-2xl border border-gray-200 bg-[#f6f6f3]"
                     style={{ height: '78vh' }}
                   />
                 ) : (

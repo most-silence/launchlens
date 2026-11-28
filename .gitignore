@@ -51,3 +51,7 @@ ab_*.log
 
 # 图标生成的中间产物（.icns/.ico/主图已入库，iconset 只是临时目录）
 desktop/assets/VideoDevour.iconset/
+
+# 前端构建临时产物
+frontend/dist-old/
+frontend/vite.config.js.timestamp-*.mjs

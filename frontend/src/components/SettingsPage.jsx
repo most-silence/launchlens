@@ -417,7 +417,7 @@ function SettingsPage() {
     )
   }
 
-  const inputClass = "w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm transition"
+  const inputClass = "w-full px-4 py-2.5 rounded-2xl border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm transition"
   const labelClass = "block text-sm font-semibold text-gray-700 mb-1.5"
 
   return (
@@ -454,7 +454,7 @@ function SettingsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <button
               onClick={() => setField('asr_mode', 'offline')}
-              className={`p-4 rounded-xl border-2 text-left transition ${form.asr_mode === 'offline' ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-gray-300'}`}
+              className={`p-4 rounded-3xl border-2 text-left transition ${form.asr_mode === 'offline' ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-gray-300'}`}
             >
               <div className="flex items-center space-x-2 mb-1">
                 <HardDriveDownload className="w-5 h-5 text-gray-700" />
@@ -464,7 +464,7 @@ function SettingsPage() {
             </button>
             <button
               onClick={() => setField('asr_mode', 'online')}
-              className={`p-4 rounded-xl border-2 text-left transition ${form.asr_mode === 'online' ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-gray-300'}`}
+              className={`p-4 rounded-3xl border-2 text-left transition ${form.asr_mode === 'online' ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-gray-300'}`}
             >
               <div className="flex items-center space-x-2 mb-1">
                 <Radio className="w-5 h-5 text-gray-700" />
@@ -481,19 +481,19 @@ function SettingsPage() {
                 <div className="flex flex-wrap items-center gap-3">
                   <button
                     onClick={() => { setField('online_asr_provider', 'dashscope'); setField('online_asr_model', 'fun-asr-realtime') }}
-                    className={`px-5 py-2 rounded-lg border-2 text-sm font-medium transition ${form.online_asr_provider === 'dashscope' ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
+                    className={`px-5 py-2 rounded-2xl border-2 text-sm font-medium transition ${form.online_asr_provider === 'dashscope' ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
                   >
                     DashScope（阿里云）
                   </button>
                   <button
                     onClick={() => { setField('online_asr_provider', 'stepfun'); setField('online_asr_model', 'stepaudio-2.5-asr') }}
-                    className={`px-5 py-2 rounded-lg border-2 text-sm font-medium transition ${form.online_asr_provider === 'stepfun' ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
+                    className={`px-5 py-2 rounded-2xl border-2 text-sm font-medium transition ${form.online_asr_provider === 'stepfun' ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
                   >
                     阶跃星辰 StepFun
                   </button>
                   <button
                     onClick={() => { setField('online_asr_provider', 'custom'); setField('asr_model_type', form.asr_model_type || 'whisper-large-v3') }}
-                    className={`px-5 py-2 rounded-lg border-2 text-sm font-medium transition ${form.online_asr_provider === 'custom' ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
+                    className={`px-5 py-2 rounded-2xl border-2 text-sm font-medium transition ${form.online_asr_provider === 'custom' ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
                   >
                     自定义接口（OpenAI 兼容）
                   </button>
@@ -582,7 +582,7 @@ function SettingsPage() {
               <button
                 onClick={() => handleTest('asr')}
                 disabled={testing.asr}
-                className="flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
+                className="flex items-center space-x-2 px-4 py-2 rounded-2xl border border-gray-300 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
               >
                 {testing.asr ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
                 <span>测试在线 ASR 连通性</span>
@@ -592,7 +592,7 @@ function SettingsPage() {
           )}
         
           {form.asr_mode === 'offline' && (
-            <div className="mt-5 p-4 rounded-xl bg-amber-50 border border-amber-200">
+            <div className="mt-5 p-4 rounded-3xl bg-amber-50 border border-amber-200">
               <p className="text-sm font-semibold text-amber-800 mb-2">离线模式需要先安装本地模型</p>
               <p className="text-xs text-amber-700 leading-relaxed mb-3">
                 本地语音识别约需 2GB 模型 + torch/funasr 依赖，首次安装耗时较久且占磁盘/内存。
@@ -612,11 +612,11 @@ function SettingsPage() {
                 <p className="text-xs text-amber-600 mb-3">正在检查环境…</p>
               )}
               <div className="flex flex-wrap gap-2">
-                <button onClick={checkOffline} className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-medium text-amber-800 hover:bg-amber-100">
+                <button onClick={checkOffline} className="px-3 py-1.5 rounded-2xl bg-white border border-amber-300 text-xs font-medium text-amber-800 hover:bg-amber-100">
                   重新检查
                 </button>
                 {offlineCheck && !offlineCheck.ready && (
-                  <span className="px-3 py-1.5 rounded-lg bg-amber-100 text-xs font-mono text-amber-800 select-all">
+                  <span className="px-3 py-1.5 rounded-2xl bg-amber-100 text-xs font-mono text-amber-800 select-all">
                     bash scripts/install_offline_asr.sh
                   </span>
                 )}
@@ -676,7 +676,7 @@ function SettingsPage() {
           <button
             onClick={() => handleTest('llm')}
             disabled={testing.llm}
-            className="mt-4 flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
+            className="mt-4 flex items-center space-x-2 px-4 py-2 rounded-2xl border border-gray-300 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
           >
             {testing.llm ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
             <span>测试 LLM 连通性</span>
@@ -733,7 +733,7 @@ function SettingsPage() {
           <button
             onClick={() => handleTest('vlm')}
             disabled={testing.vlm}
-            className="mt-4 flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
+            className="mt-4 flex items-center space-x-2 px-4 py-2 rounded-2xl border border-gray-300 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
           >
             {testing.vlm ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
             <span>测试 VLM 连通性</span>
@@ -849,7 +849,7 @@ function SettingsPage() {
                 key={t.key}
                 onClick={() => handleCaptureLogin(t.key)}
                 disabled={!!loginCapture.loading || !isDesktopClient()}
-                className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-50"
+                className="flex items-center space-x-2 px-4 py-2 rounded-2xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-50"
               >
                 {loginCapture.loading === t.key && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>{loginCapture.loading === t.key ? '等待登录…' : t.label}</span>
@@ -884,7 +884,7 @@ function SettingsPage() {
             <select
               value={form.cookie_browser || ''}
               onChange={(e) => setField('cookie_browser', e.target.value)}
-              className="px-3 py-2 rounded-lg border border-gray-300 text-sm outline-none focus:ring-2 focus:ring-primary-500"
+              className="px-3 py-2 rounded-2xl border border-gray-300 text-sm outline-none focus:ring-2 focus:ring-primary-500"
             >
               <option value="">自动检测（按序尝试）</option>
               <option value="chrome">Chrome</option>
@@ -898,7 +898,7 @@ function SettingsPage() {
             <button
               onClick={handleImportCookies}
               disabled={cookieImport.loading}
-              className="flex items-center space-x-2 px-5 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-50"
+              className="flex items-center space-x-2 px-5 py-2 rounded-2xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-50"
             >
               {cookieImport.loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{cookieImport.loading ? '读取中…' : '一键读取'}</span>
@@ -1054,7 +1054,7 @@ function SettingsPage() {
             <button
               onClick={handleYtCheck}
               disabled={ytCheck.loading}
-              className="flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
+              className="flex items-center space-x-2 px-4 py-2 rounded-2xl border border-gray-300 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
             >
               {ytCheck.loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>下载环境自检</span>
@@ -1102,7 +1102,7 @@ function SettingsPage() {
               <button
                 key={level}
                 onClick={() => setField('default_education_level', level)}
-                className={`px-6 py-2.5 rounded-lg border-2 font-medium text-sm transition ${form.default_education_level === level ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
+                className={`px-6 py-2.5 rounded-2xl border-2 font-medium text-sm transition ${form.default_education_level === level ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
               >
                 {level}
               </button>
@@ -1130,10 +1130,10 @@ function SettingsPage() {
                 <span className="text-gray-600">已缓存 <b className="text-gray-900">{cacheInfo.stats.entries}</b> 个视频</span>
                 <span className="text-gray-600">占用 <b className="text-gray-900">{cacheInfo.stats.total_size_human}</b></span>
                 <span className="text-gray-600">已复用 <b className="text-primary-600">{cacheInfo.stats.reused_downloads}</b> 次</span>
-                <button onClick={loadCache} className="ml-auto px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-medium hover:bg-gray-50">刷新</button>
+                <button onClick={loadCache} className="ml-auto px-3 py-1.5 rounded-2xl border border-gray-300 text-xs font-medium hover:bg-gray-50">刷新</button>
               </div>
               {cacheInfo.entries.length > 0 ? (
-                <div className="border border-gray-200 rounded-lg overflow-hidden">
+                <div className="border border-gray-200 rounded-2xl overflow-hidden">
                   <div className="max-h-64 overflow-y-auto">
                     <table className="w-full text-xs">
                       <thead className="bg-gray-50 text-gray-500 sticky top-0">
@@ -1169,7 +1169,7 @@ function SettingsPage() {
                       onChange={(e) => setField('download_cache_dir', e.target.value)}
                       placeholder="默认：上传目录/downloads" className={inputClass} />
                     <button type="button" onClick={() => pickDir('download_cache_dir')}
-                      className="flex-shrink-0 px-4 py-2.5 rounded-lg border border-gray-300 text-sm font-medium hover:bg-gray-50">选择路径…</button>
+                      className="flex-shrink-0 px-4 py-2.5 rounded-2xl border border-gray-300 text-sm font-medium hover:bg-gray-50">选择路径…</button>
                   </div>
                 </div>
                 <div>
@@ -1179,7 +1179,7 @@ function SettingsPage() {
                       onChange={(e) => setField('video_storage_dir', e.target.value)}
                       placeholder="默认：数据目录/uploads" className={inputClass} />
                     <button type="button" onClick={() => pickDir('video_storage_dir')}
-                      className="flex-shrink-0 px-4 py-2.5 rounded-lg border border-gray-300 text-sm font-medium hover:bg-gray-50">选择路径…</button>
+                      className="flex-shrink-0 px-4 py-2.5 rounded-2xl border border-gray-300 text-sm font-medium hover:bg-gray-50">选择路径…</button>
                   </div>
                 </div>
                 {mediaPaths && (
@@ -1207,9 +1207,8 @@ function SettingsPage() {
           <motion.button
             onClick={handleSave}
             disabled={saving}
-            whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            className="flex items-center space-x-2 px-8 py-3 rounded-xl font-bold text-white bg-primary-600 hover:bg-primary-700 shadow-lg disabled:opacity-50"
+            className="flex items-center space-x-2 px-8 py-3 rounded-3xl font-bold text-white bg-primary-600 hover:bg-primary-700 shadow-lg disabled:opacity-50"
           >
             {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
             <span>保存设置</span>

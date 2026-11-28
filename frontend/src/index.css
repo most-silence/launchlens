@@ -2,10 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 自然有机风 · 全局主题变量 */
 :root {
-  font-family: "Geist", "PingFang SC", system-ui, sans-serif;
-  line-height: 1.5;
+  --color-bark: #5c4033;
+  --color-cream: #faf6f1;
+  --color-linen: #e9e0d4;
+  --color-sage: #8b9d77;
+  --color-terracotta: #d4a373;
+  --color-lake: #75a191;
+
+  --font-serif: "Fraunces", Georgia, "Songti SC", "SimSun", serif;
+  --font-sans: "Inter", -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+
+  font-family: var(--font-sans);
+  line-height: 1.7;
   font-weight: 400;
+  color: var(--color-bark);
   color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -13,133 +25,143 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* 页面画布：暖米底 + 极淡纸纹（低频噪点，不构成可见图案） */
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background-color: var(--color-cream);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  color: var(--color-bark);
 }
 
-/* 自定义滚动条 */
+/* 标题统一衬线字体（带手写感） */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-serif);
+  color: var(--color-bark);
+  letter-spacing: -0.01em;
+}
+
+/* 自定义滚动条：暖棕低对比 */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
 }
-
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: var(--color-cream);
 }
-
 ::-webkit-scrollbar-thumb {
-  background: #888;
-  border-radius: 4px;
+  background: var(--color-linen);
+  border-radius: 999px;
+  border: 2px solid var(--color-cream);
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: #555;
+  background: #d9cdbc;
 }
 
-/* Markdown 样式 */
+::selection {
+  background: rgba(139, 157, 119, 0.28);
+  color: var(--color-bark);
+}
+
+/* 按钮：hover 只加深底色，不做位移（设计契约） */
+button, a {
+  transition: background-color 300ms ease-out, color 300ms ease-out, border-color 300ms ease-out;
+}
+button:active, a:active {
+  transform: none;
+}
+
+/* Markdown 样式（暖调，衬线标题） */
 .markdown-content {
-  @apply prose prose-slate max-w-none;
+  @apply prose max-w-none;
+  color: var(--color-bark);
 }
-
 .markdown-content h1 {
-  @apply text-3xl font-bold mb-4 text-gray-900;
+  @apply text-3xl mb-4;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: var(--color-bark);
 }
-
 .markdown-content h2 {
-  @apply text-2xl font-bold mt-6 mb-3 text-gray-800;
+  @apply text-2xl mt-6 mb-3;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: var(--color-bark);
 }
-
 .markdown-content h3 {
-  @apply text-xl font-semibold mt-4 mb-2 text-gray-700;
+  @apply text-xl mt-4 mb-2;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  color: var(--color-bark);
 }
-
 .markdown-content p {
-  @apply mb-4 text-gray-700 leading-relaxed;
+  @apply mb-4 leading-relaxed;
+  color: var(--color-bark);
 }
-
 .markdown-content ul {
   @apply list-disc list-inside mb-4 space-y-2;
 }
-
 .markdown-content ol {
   @apply list-decimal list-inside mb-4 space-y-2;
 }
-
 .markdown-content img {
-  @apply rounded-lg shadow-md my-4 max-w-full h-auto;
+  @apply my-4 max-w-full h-auto;
+  border-radius: 32px;
 }
-
 .markdown-content code {
-  @apply bg-gray-100 px-2 py-1 rounded text-sm font-mono text-pink-600;
+  @apply px-2 py-1 rounded text-sm font-mono;
+  background: var(--color-linen);
+  color: var(--color-bark);
 }
-
 .markdown-content pre {
-  @apply bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto my-4;
+  @apply p-4 overflow-x-auto my-4;
+  background: #3a2820;
+  color: var(--color-cream);
+  border-radius: 20px;
 }
-
 .markdown-content pre code {
-  @apply bg-transparent text-gray-100 p-0;
+  @apply bg-transparent p-0;
+  color: var(--color-cream);
 }
-
 .markdown-content blockquote {
-  @apply border-l-4 border-primary-500 pl-4 italic text-gray-600 my-4;
+  @apply border-l-4 pl-4 italic my-4;
+  border-color: var(--color-sage);
+  color: #6f6152;
+  border-radius: 0 20px 20px 0;
 }
 
-/* Landing Page 动画 */
+/* Landing Page 动画（平缓，无位移感过强） */
 @keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
-
 @keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes blob {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-  33% {
-    transform: translate(30px, -50px) scale(1.1);
-  }
-  66% {
-    transform: translate(-20px, 20px) scale(0.9);
-  }
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(20px, -32px) scale(1.06); }
+  66% { transform: translate(-14px, 16px) scale(0.95); }
 }
-
 .animate-fade-in {
-  animation: fade-in 0.6s ease-out;
+  animation: fade-in 0.8s ease-out;
 }
-
 .animate-fade-in-up {
-  animation: fade-in-up 0.8s ease-out;
+  animation: fade-in-up 1s ease-out;
 }
-
 .animate-blob {
-  animation: blob 7s infinite;
+  animation: blob 9s ease-in-out infinite;
 }
 
-/* 网格背景图案 */
+/* 网格背景图案（改为暖棕低对比） */
 .bg-grid-pattern {
   background-image: linear-gradient(
       to right,
-      rgba(0, 0, 0, 0.1) 1px,
+      rgba(92, 64, 51, 0.06) 1px,
       transparent 1px
     ),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 1px, transparent 1px);
+    linear-gradient(to bottom, rgba(92, 64, 51, 0.06) 1px, transparent 1px);
   background-size: 20px 20px;
 }

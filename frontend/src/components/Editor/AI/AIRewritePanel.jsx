@@ -47,7 +47,7 @@ function AIRewritePanel({ originalText, onAccept, onReject, position }) {
       initial={{ opacity: 0, y: 10, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 10, scale: 0.95 }}
-      className="fixed z-50 bg-white rounded-xl shadow-2xl border border-gray-200 w-[600px] max-h-[80vh] overflow-hidden"
+      className="fixed z-50 bg-white rounded-3xl shadow-2xl border border-gray-200 w-[600px] max-h-[80vh] overflow-hidden"
       style={position}
     >
       {/* 头部 */}
@@ -59,7 +59,7 @@ function AIRewritePanel({ originalText, onAccept, onReject, position }) {
           </div>
           <button
             onClick={onReject}
-            className="text-white hover:bg-white/20 rounded-lg p-1 transition-colors"
+            className="text-white hover:bg-white/20 rounded-2xl p-1 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -86,12 +86,11 @@ function AIRewritePanel({ originalText, onAccept, onReject, position }) {
                   key={inst.id}
                   onClick={() => handleRewrite(inst.id)}
                   disabled={loading}
-                  className={`p-4 rounded-lg border-2 text-left transition-all ${
+                  className={`p-4 rounded-2xl border-2 text-left transition-all ${
                     loading && selectedInstruction === inst.id
                       ? 'border-primary-500 bg-primary-50'
                       : 'border-gray-200 hover:border-primary-300 hover:bg-gray-50'
                   } disabled:opacity-50 disabled:cursor-not-allowed`}
-                  whileHover={{ scale: loading ? 1 : 1.02 }}
                   whileTap={{ scale: loading ? 1 : 0.98 }}
                 >
                   <div className="flex items-center space-x-2 mb-1">
@@ -136,7 +135,7 @@ function AIRewritePanel({ originalText, onAccept, onReject, position }) {
             </div>
 
             {/* 对比视图 */}
-            <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+            <div className="mt-4 p-4 bg-blue-50 rounded-2xl border border-blue-200">
               <div className="flex items-center space-x-2 text-blue-700 text-xs font-medium mb-2">
                 <ArrowRight className="w-4 h-4" />
                 <span>文字变化</span>
@@ -154,16 +153,14 @@ function AIRewritePanel({ originalText, onAccept, onReject, position }) {
         <div className="border-t border-gray-200 px-6 py-4 bg-gray-50 flex items-center justify-end space-x-3">
           <motion.button
             onClick={onReject}
-            className="px-6 py-2 text-gray-700 hover:bg-gray-200 rounded-lg transition-colors font-medium"
-            whileHover={{ scale: 1.02 }}
+            className="px-6 py-2 text-gray-700 hover:bg-gray-200 rounded-2xl transition-colors font-medium"
             whileTap={{ scale: 0.98 }}
           >
             取消
           </motion.button>
           <motion.button
             onClick={handleAccept}
-            className="px-6 py-2 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg hover:shadow-lg transition-all font-medium flex items-center space-x-2"
-            whileHover={{ scale: 1.02 }}
+            className="px-6 py-2 bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-2xl hover:shadow-lg transition-all font-medium flex items-center space-x-2"
             whileTap={{ scale: 0.98 }}
           >
             <Check className="w-4 h-4" />

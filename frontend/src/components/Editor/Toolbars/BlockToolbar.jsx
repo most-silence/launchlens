@@ -39,7 +39,7 @@ function BlockToolbar() {
     <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-6 py-3">
       <div className="flex items-center space-x-2 flex-wrap gap-2">
         {/* 块类型 */}
-        <div className="flex items-center space-x-1 bg-gray-100 rounded-lg p-1">
+        <div className="flex items-center space-x-1 bg-gray-100 rounded-2xl p-1">
           <ToolbarButton
             active={currentBlock?.type === BLOCK_TYPES.PARAGRAPH}
             onClick={() => handleToggleBlock(BLOCK_TYPES.PARAGRAPH)}
@@ -67,7 +67,7 @@ function BlockToolbar() {
         </div>
 
         {/* 列表 */}
-        <div className="flex items-center space-x-1 bg-gray-100 rounded-lg p-1">
+        <div className="flex items-center space-x-1 bg-gray-100 rounded-2xl p-1">
           <ToolbarButton
             active={currentBlock?.type === BLOCK_TYPES.BULLET_LIST}
             onClick={() => handleToggleBlock(BLOCK_TYPES.BULLET_LIST)}
@@ -83,7 +83,7 @@ function BlockToolbar() {
         </div>
 
         {/* 其他块 */}
-        <div className="flex items-center space-x-1 bg-gray-100 rounded-lg p-1">
+        <div className="flex items-center space-x-1 bg-gray-100 rounded-2xl p-1">
           <ToolbarButton
             active={currentBlock?.type === BLOCK_TYPES.QUOTE}
             onClick={() => handleToggleBlock(BLOCK_TYPES.QUOTE)}
@@ -99,7 +99,7 @@ function BlockToolbar() {
         </div>
 
         {/* 对齐方式 */}
-        <div className="relative flex items-center space-x-1 bg-gray-100 rounded-lg p-1">
+        <div className="relative flex items-center space-x-1 bg-gray-100 rounded-2xl p-1">
           <ToolbarButton
             active={!currentBlock?.align || currentBlock?.align === ALIGN_TYPES.LEFT}
             onClick={() => handleSetAlign(ALIGN_TYPES.LEFT)}

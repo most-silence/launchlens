@@ -162,7 +162,7 @@ function VideoUpload({ onUploadSuccess, onViewHistory, currentTask, onBackToProc
           <div className="bg-primary-50 border border-primary-200 rounded-2xl p-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-4">
-                <div className="p-3 bg-primary-100 rounded-xl">
+                <div className="p-3 bg-primary-100 rounded-3xl">
                   <Play className="w-6 h-6 text-primary-600" />
                 </div>
                 <div>
@@ -176,7 +176,7 @@ function VideoUpload({ onUploadSuccess, onViewHistory, currentTask, onBackToProc
               </div>
               <button
                 onClick={onBackToProcessing}
-                className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors font-medium flex items-center space-x-2"
+                className="px-6 py-3 bg-blue-600 text-white rounded-3xl hover:bg-blue-700 transition-colors font-medium flex items-center space-x-2"
               >
                 <Clock className="w-4 h-4" />
                 <span>查看进度</span>
@@ -197,7 +197,7 @@ function VideoUpload({ onUploadSuccess, onViewHistory, currentTask, onBackToProc
         <div className="mb-4 flex justify-end">
           <Link
             to="/link"
-            className="inline-flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:border-primary-400 hover:text-primary-600 transition"
+            className="inline-flex items-center space-x-2 px-4 py-2 rounded-2xl border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:border-primary-400 hover:text-primary-600 transition"
           >
             <Tv className="w-4 h-4" />
             <span>通过视频链接处理（B站 / YouTube / 抖音 / X / 视频号）</span>
@@ -237,7 +237,6 @@ function VideoUpload({ onUploadSuccess, onViewHistory, currentTask, onBackToProc
             <div className="space-y-6">
               <motion.div
                 className="relative"
-                whileHover={{ scale: 1.05 }}
                 transition={{ type: "spring", stiffness: 300 }}
               >
                 <Upload className="w-20 h-20 text-gray-400 mx-auto group-hover:text-gray-500 transition-colors" />
@@ -264,7 +263,7 @@ function VideoUpload({ onUploadSuccess, onViewHistory, currentTask, onBackToProc
             <div className="space-y-4" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center space-x-3">
-                  <div className="p-2 bg-green-100 rounded-lg">
+                  <div className="p-2 bg-green-100 rounded-2xl">
                     <Film className="w-5 h-5 text-green-600" />
                   </div>
                   <div>
@@ -279,7 +278,7 @@ function VideoUpload({ onUploadSuccess, onViewHistory, currentTask, onBackToProc
                 {!uploading && (
                   <button
                     onClick={clearAllFiles}
-                    className="px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 rounded-lg font-medium flex items-center space-x-1 transition-colors"
+                    className="px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 rounded-2xl font-medium flex items-center space-x-1 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                     <span>清空</span>
@@ -296,7 +295,7 @@ function VideoUpload({ onUploadSuccess, onViewHistory, currentTask, onBackToProc
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, x: -100 }}
-                      className={`flex items-center justify-between p-4 rounded-xl border-2 ${
+                      className={`flex items-center justify-between p-4 rounded-3xl border-2 ${
                         fileItem.status === 'uploading' 
                           ? 'bg-blue-50 border-blue-300'
                           : fileItem.status === 'success'
@@ -354,7 +353,7 @@ function VideoUpload({ onUploadSuccess, onViewHistory, currentTask, onBackToProc
                 <div className="mt-4">
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full py-3 border-2 border-dashed border-gray-300 rounded-xl text-gray-600 hover:border-primary-400 hover:text-primary-600 hover:bg-primary-50 transition-all font-medium flex items-center justify-center space-x-2"
+                    className="w-full py-3 border-2 border-dashed border-gray-300 rounded-3xl text-gray-600 hover:border-primary-400 hover:text-primary-600 hover:bg-primary-50 transition-all font-medium flex items-center justify-center space-x-2"
                   >
                     <Upload className="w-4 h-4" />
                     <span>继续添加视频</span>
@@ -388,7 +387,7 @@ function VideoUpload({ onUploadSuccess, onViewHistory, currentTask, onBackToProc
                 key={level}
                 aria-pressed={educationLevel === level}
                 onClick={() => setEducationLevel(level)}
-                className={`px-5 py-2 rounded-lg border-2 text-sm font-medium transition ${
+                className={`px-5 py-2 rounded-2xl border-2 text-sm font-medium transition ${
                   educationLevel === level
                     ? 'border-primary-500 bg-primary-50 text-primary-700'
                     : 'border-gray-200 text-gray-600 hover:border-gray-300'
@@ -430,7 +429,7 @@ function VideoUpload({ onUploadSuccess, onViewHistory, currentTask, onBackToProc
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="mt-6 flex items-start space-x-3 p-5 bg-red-50 border-l-4 border-red-500 rounded-xl text-red-800 shadow-sm"
+            className="mt-6 flex items-start space-x-3 p-5 bg-red-50 border-l-4 border-red-500 rounded-3xl text-red-800 shadow-sm"
           >
             <AlertCircle className="w-6 h-6 flex-shrink-0 mt-0.5" />
             <div>
@@ -451,21 +450,19 @@ function VideoUpload({ onUploadSuccess, onViewHistory, currentTask, onBackToProc
             >
               <motion.button
                 onClick={clearAllFiles}
-                className="px-10 py-4 rounded-xl font-semibold text-gray-700 bg-white border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-50 transition-all shadow-sm"
-                whileHover={{ scale: 1.02 }}
+                className="px-10 py-4 rounded-3xl font-semibold text-gray-700 bg-white border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-50 transition-all shadow-sm"
                 whileTap={{ scale: 0.98 }}
               >
                 取消
               </motion.button>
               <motion.button
                 onClick={handleUploadAll}
-                className="px-10 py-4 rounded-xl font-bold text-white bg-primary-600 hover:shadow-2xl transition-all shadow-xl relative overflow-hidden group"
-                whileHover={{ scale: 1.05, y: -2 }}
+                className="px-10 py-4 rounded-3xl font-bold text-white bg-primary-600 hover:shadow-2xl transition-all shadow-xl relative overflow-hidden group"
                 whileTap={{ scale: 0.95 }}
               >
                 <span className="relative z-10 flex items-center space-x-2">
                   <span>{selectedFiles.length === 1 ? '确认并开始处理' : `批量处理 ${selectedFiles.length} 个视频`}</span>
-                  <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-5 h-5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
                   </svg>
                 </span>

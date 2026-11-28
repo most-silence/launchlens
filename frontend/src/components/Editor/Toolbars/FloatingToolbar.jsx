@@ -47,7 +47,7 @@ function FormatButton({ format, icon: Icon, title }) {
   return (
     <button
       onMouseDown={handleClick}
-      className={`p-2 rounded-lg transition-all ${
+      className={`p-2 rounded-2xl transition-all ${
         isActive()
           ? 'bg-blue-100 text-blue-600'
           : 'hover:bg-gray-100 text-gray-600'
@@ -86,7 +86,7 @@ function BlockButton({ format, icon: Icon, title }) {
   return (
     <button
       onMouseDown={handleClick}
-      className={`p-2 rounded-lg transition-all ${
+      className={`p-2 rounded-2xl transition-all ${
         isActive()
           ? 'bg-blue-100 text-blue-600'
           : 'hover:bg-gray-100 text-gray-600'
@@ -152,7 +152,7 @@ function FloatingToolbar() {
         {/* 折叠按钮 */}
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="p-2 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0"
+          className="p-2 hover:bg-gray-100 rounded-2xl transition-colors flex-shrink-0"
           title={isCollapsed ? '展开工具栏' : '折叠工具栏'}
         >
           {isCollapsed ? (

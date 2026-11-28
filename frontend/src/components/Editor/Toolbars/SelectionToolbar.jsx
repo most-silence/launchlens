@@ -83,7 +83,7 @@ function SelectionToolbar() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -10, scale: 0.95 }}
         transition={{ duration: 0.15 }}
-        className="fixed z-50 bg-gray-900 rounded-lg shadow-2xl border border-gray-700"
+        className="fixed z-50 bg-gray-900 rounded-2xl shadow-2xl border border-gray-700"
         style={{
           top: `${position.top}px`,
           left: `${position.left}px`,

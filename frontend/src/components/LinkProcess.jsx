@@ -347,7 +347,7 @@ h1,h2,h3{line-height:1.35}</style>
           <button
             onClick={() => navigate('/settings')}
             title="设置控制台（ASR / LLM / VLM / 视频号 Cookie）"
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-500 hover:text-primary-600 hover:border-primary-300 transition text-sm"
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-2xl border border-gray-200 text-gray-500 hover:text-primary-600 hover:border-primary-300 transition text-sm"
           >
             <Settings className="w-4 h-4" />
             <span>设置</span>
@@ -371,12 +371,12 @@ h1,h2,h3{line-height:1.35}</style>
               onKeyDown={(e) => e.key === 'Enter' && handleProbe()}
               aria-label="视频链接或分享文案"
               placeholder="支持 B站 / YouTube / 抖音 / X / 微信视频号 / 小宇宙 / 腾讯会议链接，可直接粘贴分享文案（如 v.douyin.com/...），腾讯会议也可直接粘贴会议号"
-              className="flex-1 px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm"
+              className="flex-1 px-4 py-2.5 rounded-2xl border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm"
             />
             <button
               onClick={handleProbe}
               disabled={previewLoading || !url.trim()}
-              className="flex items-center space-x-2 px-5 py-2.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-medium hover:bg-gray-200 disabled:opacity-50"
+              className="flex items-center space-x-2 px-5 py-2.5 rounded-2xl bg-gray-100 border border-gray-300 text-sm font-medium hover:bg-gray-200 disabled:opacity-50"
             >
               {previewLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Globe className="w-4 h-4" />}
               <span>预览</span>
@@ -385,7 +385,7 @@ h1,h2,h3{line-height:1.35}</style>
               onClick={handleNotes}
               disabled={notesLoading || !url.trim()}
               title="不下载视频，直接用平台字幕 / 腾讯会议转写生成纯文本笔记（B站 / YouTube / 腾讯会议）"
-              className="flex items-center space-x-2 px-5 py-2.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-medium hover:bg-gray-200 disabled:opacity-50"
+              className="flex items-center space-x-2 px-5 py-2.5 rounded-2xl bg-gray-100 border border-gray-300 text-sm font-medium hover:bg-gray-200 disabled:opacity-50"
             >
               {notesLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <NotebookPen className="w-4 h-4" />}
               <span>字幕笔记</span>
@@ -393,7 +393,7 @@ h1,h2,h3{line-height:1.35}</style>
             <button
               onClick={() => handleProcess(url.trim())}
               disabled={processing || !url.trim()}
-              className="flex items-center space-x-2 px-5 py-2.5 rounded-lg bg-primary-600 text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-50"
+              className="flex items-center space-x-2 px-5 py-2.5 rounded-2xl bg-primary-600 text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-50"
             >
               {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
               <span>生成图文报告</span>
@@ -439,12 +439,12 @@ h1,h2,h3{line-height:1.35}</style>
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                 placeholder={`在${({bilibili: 'B站', youtube: 'YouTube', douyin: '抖音'})[platform] || ''}搜索视频关键词...`}
-                className="flex-1 px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm"
+                className="flex-1 px-4 py-2.5 rounded-2xl border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm"
               />
               <button
                 onClick={() => handleSearch()}
                 disabled={searchLoading || !query.trim()}
-                className="flex items-center space-x-2 px-5 py-2.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-medium hover:bg-gray-200 disabled:opacity-50"
+                className="flex items-center space-x-2 px-5 py-2.5 rounded-2xl bg-gray-100 border border-gray-300 text-sm font-medium hover:bg-gray-200 disabled:opacity-50"
               >
                 {searchLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                 <span>搜索</span>
@@ -455,7 +455,7 @@ h1,h2,h3{line-height:1.35}</style>
                   target="_blank"
                   rel="noreferrer"
                   title="服务端搜索受限，改为浏览器检索（你已登录），找到后复制链接粘贴到上方"
-                  className="flex items-center space-x-2 px-5 py-2.5 rounded-lg bg-primary-600 text-white text-sm font-medium hover:bg-primary-700"
+                  className="flex items-center space-x-2 px-5 py-2.5 rounded-2xl bg-primary-600 text-white text-sm font-medium hover:bg-primary-700"
                 >
                   <Search className="w-4 h-4" />
                   <span>浏览器搜索</span>
@@ -472,13 +472,13 @@ h1,h2,h3{line-height:1.35}</style>
         </section>
 
         {error && (
-          <div className="flex items-center space-x-2 p-4 bg-red-50 border-l-4 border-red-500 rounded-xl text-red-700 text-sm">
+          <div className="flex items-center space-x-2 p-4 bg-red-50 border-l-4 border-red-500 rounded-3xl text-red-700 text-sm">
             <AlertCircle className="w-5 h-5 flex-shrink-0" />
             <span className="flex-1">{error}</span>
             {/Cookie/.test(error) && (
               <button
                 onClick={() => navigate('/settings')}
-                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-semibold flex-shrink-0 transition"
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-2xl bg-red-100 hover:bg-red-200 text-red-700 text-xs font-semibold flex-shrink-0 transition"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>去配置 Cookie</span>
@@ -489,7 +489,7 @@ h1,h2,h3{line-height:1.35}</style>
                 href={`https://www.douyin.com/search/${encodeURIComponent(query || '')}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-semibold flex-shrink-0 transition"
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-2xl bg-red-100 hover:bg-red-200 text-red-700 text-xs font-semibold flex-shrink-0 transition"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>打开抖音搜索</span>
@@ -509,27 +509,27 @@ h1,h2,h3{line-height:1.35}</style>
               <div className="flex items-center gap-2">
                 <a
                   href={notesResult.md_url}
-                  className="px-3 py-1.5 rounded-lg bg-primary-600 text-white text-xs font-bold hover:bg-primary-700"
+                  className="px-3 py-1.5 rounded-2xl bg-primary-600 text-white text-xs font-bold hover:bg-primary-700"
                 >
                   下载 Markdown
                 </a>
                 <a
                   href={notesResult.txt_url}
-                  className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                  className="px-3 py-1.5 rounded-2xl border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50"
                 >
                   下载 .txt
                 </a>
                 {notesResult.pdf_url && (
                   <a
                     href={notesResult.pdf_url}
-                    className="px-3 py-1.5 rounded-lg bg-primary-600 text-white text-xs font-bold hover:bg-primary-700"
+                    className="px-3 py-1.5 rounded-2xl bg-primary-600 text-white text-xs font-bold hover:bg-primary-700"
                   >
                     下载 PDF
                   </a>
                 )}
                 <button
                   onClick={handleOpenNotesWindow}
-                  className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                  className="px-3 py-1.5 rounded-2xl border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50"
                 >
                   新窗口打开
                 </button>
@@ -557,7 +557,7 @@ h1,h2,h3{line-height:1.35}</style>
                 <button
                   onClick={() => handleProcess(preview.webpage_url)}
                   disabled={processing}
-                  className="flex items-center space-x-2 px-5 py-2 rounded-lg bg-primary-600 text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-50"
+                  className="flex items-center space-x-2 px-5 py-2 rounded-2xl bg-primary-600 text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-50"
                 >
                   {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                   <span>生成图文报告</span>
@@ -633,7 +633,7 @@ h1,h2,h3{line-height:1.35}</style>
                   onClick={() => setSelectedEps(selectedEps.size === episodes.episodes.length
                     ? new Set()
                     : new Set(episodes.episodes.map((_, i) => i)))}
-                  className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                  className="px-3 py-1.5 rounded-2xl border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50"
                 >
                   {selectedEps.size === episodes.episodes.length ? '取消全选' : '全选'}
                 </button>
@@ -663,7 +663,7 @@ h1,h2,h3{line-height:1.35}</style>
                 <button
                   onClick={handleBatchDownload}
                   disabled={selectedEps.size === 0 || downloadingCount > 0}
-                  className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-2xl border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 disabled:opacity-50 flex items-center gap-1.5"
                   title="只下载到本地缓存，不生成报告；之后处理会直接复用缓存"
                 >
                   <Download className="w-4 h-4" />
@@ -672,7 +672,7 @@ h1,h2,h3{line-height:1.35}</style>
                 <button
                   onClick={handleBatchProcess}
                   disabled={selectedEps.size === 0 || batchQueued > 0 || processing}
-                  className="px-5 py-2 rounded-lg bg-primary-600 text-white text-sm font-bold hover:bg-primary-700 disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-2xl bg-primary-600 text-white text-sm font-bold hover:bg-primary-700 disabled:opacity-50 flex items-center gap-1.5"
                 >
                   <Download className="w-4 h-4" />
                   批量处理（{selectedEps.size} 集）
@@ -693,7 +693,7 @@ h1,h2,h3{line-height:1.35}</style>
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: idx * 0.04 }}
-                  className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex hover:shadow-md transition-shadow"
+                  className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex hover:shadow-md transition-shadow"
                 >
                   <div
                     className="relative w-44 flex-shrink-0 cursor-pointer bg-gray-100"
@@ -717,14 +717,14 @@ h1,h2,h3{line-height:1.35}</style>
                     <div className="flex items-center gap-2 mt-3">
                       <button
                         onClick={() => { setPreview(item); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
-                        className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                        className="px-3 py-1.5 rounded-2xl border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50"
                       >
                         预览
                       </button>
                       <button
                         onClick={() => handleProcess(item.webpage_url)}
                         disabled={processing}
-                        className="px-3 py-1.5 rounded-lg bg-primary-600 text-white text-xs font-bold hover:bg-primary-700 disabled:opacity-50 flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-2xl bg-primary-600 text-white text-xs font-bold hover:bg-primary-700 disabled:opacity-50 flex items-center gap-1"
                       >
                         <Download className="w-3.5 h-3.5" />
                         下载处理
@@ -742,7 +742,7 @@ h1,h2,h3{line-height:1.35}</style>
                 <button
                   onClick={handleSearchMore}
                   disabled={loadingMore}
-                  className="px-5 py-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-2xl border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {loadingMore ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                   {loadingMore ? '搜索中…' : '搜索更多'}

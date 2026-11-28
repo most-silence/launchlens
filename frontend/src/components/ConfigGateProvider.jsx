@@ -94,7 +94,7 @@ export function ConfigGateProvider({ children }) {
                   这个功能需要调用 AI 模型，当前还缺少以下配置。填好之后回来点一次即可。
                 </p>
               </div>
-              <button onClick={() => settle(false)} className="p-1 rounded-lg text-gray-400 hover:bg-gray-100">
+              <button onClick={() => settle(false)} className="p-1 rounded-2xl text-gray-400 hover:bg-gray-100">
                 <X size={16} />
               </button>
             </div>
@@ -109,11 +109,11 @@ export function ConfigGateProvider({ children }) {
             </ul>
             <div className="px-5 pb-5 flex items-center gap-2">
               <button onClick={() => { settle(false); navigate('/settings', { state: { from: 'config-gate' } }) }}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary-600 text-white text-sm font-bold hover:bg-primary-700">
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-primary-600 text-white text-sm font-bold hover:bg-primary-700">
                 <Settings size={15} /> 前往偏好设置 <ArrowRight size={14} />
               </button>
               <button onClick={() => settle(false)}
-                      className="px-4 py-2.5 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                      className="px-4 py-2.5 rounded-2xl border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50">
                 稍后再说
               </button>
             </div>

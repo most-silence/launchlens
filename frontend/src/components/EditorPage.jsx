@@ -120,7 +120,7 @@ function EditorPage() {
           <p className="text-gray-600 mb-4">{error}</p>
           <button
             onClick={handleCancel}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="px-4 py-2 bg-blue-600 text-white rounded-2xl hover:bg-blue-700 transition-colors"
           >
             返回报告页面
           </button>
@@ -143,10 +143,10 @@ function EditorPage() {
               {/* 返回按钮 */}
               <button
                 onClick={handleCancel}
-                className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all group"
+                className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-2xl transition-all group"
                 title="返回报告页面"
               >
-                <FiArrowLeft className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <FiArrowLeft className="w-5 h-5 transition-transform" />
                 <span className="text-sm font-medium">返回</span>
               </button>
               
@@ -155,10 +155,10 @@ function EditorPage() {
               {/* 主页按钮 */}
               <button
                 onClick={handleGoHome}
-                className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all group"
+                className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-2xl transition-all group"
                 title="返回主页"
               >
-                <FiHome className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <FiHome className="w-5 h-5 transition-transform" />
                 <span className="text-sm font-medium">主页</span>
               </button>
               
@@ -166,7 +166,7 @@ function EditorPage() {
               
               {/* 标题区域 */}
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
+                <div className="w-8 h-8 bg-primary-600 rounded-2xl flex items-center justify-center">
                   <span className="text-white text-lg">📝</span>
                 </div>
                 <div>
@@ -184,7 +184,7 @@ function EditorPage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={handleCancel}
-                className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all"
+                className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-2xl transition-all"
                 title="取消编辑"
               >
                 <FiX className="w-4 h-4" />
@@ -194,7 +194,7 @@ function EditorPage() {
               <button
                 onClick={() => handleSave(content)}
                 disabled={isSaving}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-2xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 title="保存文档"
               >
                 <FiSave className={`w-4 h-4 ${isSaving ? 'animate-spin' : ''}`} />

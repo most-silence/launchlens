@@ -155,7 +155,7 @@ function ImageViewer({ url, alt, onClose }) {
 
       {/* 提示文字 */}
       {alt && (
-        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-60 text-white px-4 py-2 rounded-lg max-w-2xl text-center">
+        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-60 text-white px-4 py-2 rounded-2xl max-w-2xl text-center">
           {alt}
         </div>
       )}
@@ -224,7 +224,7 @@ function ImageBlock({ attributes, children, element }) {
               <div className="absolute top-3 right-3 flex space-x-2">
                 <button
                   onClick={handleDelete}
-                  className="p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors shadow-lg"
+                  className="p-2 bg-red-500 text-white rounded-2xl hover:bg-red-600 transition-colors shadow-lg"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

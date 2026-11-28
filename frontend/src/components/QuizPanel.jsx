@@ -121,7 +121,7 @@ export default function QuizPanel({ taskId, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[200] bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
         {/* 头部 */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-gray-200 flex-shrink-0">
           <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
@@ -133,13 +133,13 @@ export default function QuizPanel({ taskId, onClose }) {
               <button
                 onClick={() => { setRegenerating(true); load(true).finally(() => setRegenerating(false)); }}
                 disabled={regenerating}
-                className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-2xl border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                 title="丢弃当前试卷，重新出一套题">
                 <RotateCcw size={13} className="inline mr-1" />{regenerating ? "出题中…" : "重新出题"}
               </button>
             )}
             <button onClick={onClose}
-                    className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"><X size={16} /></button>
+                    className="p-1.5 rounded-2xl text-gray-500 hover:bg-gray-100"><X size={16} /></button>
           </div>
         </div>
 
@@ -155,7 +155,7 @@ export default function QuizPanel({ taskId, onClose }) {
             <div className="py-12 text-center">
               <p className="text-rose-600 mb-3">出题失败：{error}</p>
               <button onClick={() => load(true)}
-                      className="px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-medium hover:bg-primary-700">重试</button>
+                      className="px-4 py-2 rounded-2xl bg-primary-600 text-white text-sm font-medium hover:bg-primary-700">重试</button>
             </div>
           )}
 
@@ -188,7 +188,7 @@ export default function QuizPanel({ taskId, onClose }) {
                       return (
                         <button key={idx}
                                 onClick={() => pick(q.id, idx, q.type)}
-                                className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-left text-sm transition ${
+                                className={`flex items-center gap-2 px-3 py-2 rounded-2xl border text-left text-sm transition ${
                                   selected
                                     ? "border-primary-500 bg-primary-50 text-primary-900"
                                     : "border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50"}`}>
@@ -213,7 +213,7 @@ export default function QuizPanel({ taskId, onClose }) {
           {phase === "result" && result && (
             <>
               {/* 总分与评估 */}
-              <div className="flex items-center gap-5 mb-5 p-4 rounded-xl bg-gray-50">
+              <div className="flex items-center gap-5 mb-5 p-4 rounded-3xl bg-gray-50">
                 <div className="text-center">
                   <div className={`text-4xl font-black ${scoreTone}`}>{result.score}</div>
                   <div className="text-xs text-gray-400 mt-0.5">总分</div>
@@ -232,7 +232,7 @@ export default function QuizPanel({ taskId, onClose }) {
                   </div>
                 </div>
                 <button onClick={retake}
-                        className="px-3 py-2 rounded-lg border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50 flex-shrink-0">
+                        className="px-3 py-2 rounded-2xl border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50 flex-shrink-0">
                   <RotateCcw size={13} className="inline mr-1" />重做
                 </button>
               </div>
@@ -295,7 +295,7 @@ export default function QuizPanel({ taskId, onClose }) {
           <div className="flex items-center justify-between px-5 py-3 border-t border-gray-200 flex-shrink-0">
             <span className="text-xs text-gray-500">已答 {answeredCount} / {quiz.question_count} 题（可不答完直接交卷）</span>
             <button onClick={submit} disabled={submitting || answeredCount === 0}
-                    className="px-5 py-2 rounded-lg bg-primary-600 text-white text-sm font-bold hover:bg-primary-700 disabled:opacity-50">
+                    className="px-5 py-2 rounded-2xl bg-primary-600 text-white text-sm font-bold hover:bg-primary-700 disabled:opacity-50">
               {submitting ? "判题中…" : "提交判题"}
             </button>
           </div>
@@ -303,7 +303,7 @@ export default function QuizPanel({ taskId, onClose }) {
         {phase === "result" && !advice && (
           <div className="px-5 py-3 border-t border-gray-200 flex-shrink-0">
             <button onClick={fetchAdvice} disabled={adviceLoading}
-                    className="w-full py-2 rounded-lg border border-primary-300 text-primary-700 text-sm font-medium hover:bg-primary-50 disabled:opacity-50 flex items-center justify-center gap-1.5">
+                    className="w-full py-2 rounded-2xl border border-primary-300 text-primary-700 text-sm font-medium hover:bg-primary-50 disabled:opacity-50 flex items-center justify-center gap-1.5">
               <Sparkles size={14} />{adviceLoading ? "正在分析错题、生成学习建议…" : "生成学习建议（基于本次错题）"}
             </button>
           </div>

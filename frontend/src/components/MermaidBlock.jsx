@@ -28,7 +28,7 @@ function MermaidBlock({ chart, className = "" }) {
   }, [chart]);
 
   if (failed) {
-    return <pre className="text-xs bg-slate-100 p-3 rounded-lg overflow-x-auto">{chart}</pre>;
+    return <pre className="text-xs bg-slate-100 p-3 rounded-2xl overflow-x-auto">{chart}</pre>;
   }
   return <div ref={ref} className={`mermaid-diagram my-4 overflow-x-auto ${className}`} />;
 }
@@ -40,7 +40,7 @@ export const mermaidMarkdownComponents = {
     if (/language-mermaid/.test(child?.props?.className || "")) {
       return <MermaidBlock chart={String(child.props.children).replace(/\n$/, "")} />;
     }
-    return <pre className="bg-slate-100 p-4 rounded-lg overflow-x-auto text-sm">{children}</pre>;
+    return <pre className="bg-slate-100 p-4 rounded-2xl overflow-x-auto text-sm">{children}</pre>;
   },
   code: ({ node, className, children, ...props }) => {
     if (/language-mermaid/.test(className || "")) {

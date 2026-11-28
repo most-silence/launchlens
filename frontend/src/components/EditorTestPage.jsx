@@ -396,16 +396,16 @@ function EditorTestPage() {
               {/* 返回主页按钮 */}
               <button
                 onClick={() => navigate('/')}
-                className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all group"
+                className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-2xl transition-all group"
                 title="返回主页"
               >
-                <FiHome className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <FiHome className="w-5 h-5 transition-transform" />
                 <span className="text-sm font-medium">主页</span>
               </button>
               
               <div className="w-px h-6 bg-gray-300"></div>
               
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center">
                 <span className="text-white text-lg">📝</span>
               </div>
               <div>
@@ -417,14 +417,14 @@ function EditorTestPage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={handleExport}
-                className="flex items-center gap-2 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                className="flex items-center gap-2 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 rounded-2xl transition-colors"
               >
                 <FiDownload className="w-4 h-4" />
                 导出
               </button>
               <button
                 onClick={handleSave}
-                className="flex items-center gap-2 px-4 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all"
+                className="flex items-center gap-2 px-4 py-1.5 text-sm bg-blue-600 text-white rounded-2xl hover:bg-blue-700 transition-all"
               >
                 <FiSave className="w-4 h-4" />
                 保存
@@ -464,12 +464,11 @@ function EditorTestPage() {
                   <motion.button
                     key={doc.id}
                     onClick={() => handleSelectDocument(doc.id)}
-                    className={`w-full text-left px-3 py-2.5 rounded-lg mb-1 transition-all ${
+                    className={`w-full text-left px-3 py-2.5 rounded-2xl mb-1 transition-all ${
                       doc.id === currentDocId
                         ? "bg-blue-100 border border-blue-200"
                         : "hover:bg-gray-100 border border-transparent"
                     }`}
-                    whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.98 }}
                   >
                     <div className="flex items-start gap-2">

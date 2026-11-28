@@ -352,7 +352,7 @@ const ReportViewer = ({ report, onBack, error, onRetry, liveTaskId = null }) => 
                 alt={alt}
                 {...props}
                 onError={(e) => handleImageError(e, imageSrc)}
-                className="max-w-full h-auto rounded-lg shadow-sm"
+                className="max-w-full h-auto rounded-2xl shadow-sm"
                 loading="lazy"
               />
             );
@@ -499,7 +499,7 @@ const ReportViewer = ({ report, onBack, error, onRetry, liveTaskId = null }) => 
         {preview && (
           <div className="fixed inset-0 z-[200] bg-black/60 flex items-center justify-center p-4"
                onClick={() => setPreview(null)}>
-            <div className="bg-white rounded-xl shadow-2xl w-full h-full max-w-[95vw] max-h-[92vh] flex flex-col overflow-hidden"
+            <div className="bg-white rounded-3xl shadow-2xl w-full h-full max-w-[95vw] max-h-[92vh] flex flex-col overflow-hidden"
                  onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between px-5 py-3 border-b border-gray-200 flex-shrink-0">
                 <h3 className="text-base font-bold text-gray-900">{preview.title}</h3>
@@ -510,11 +510,11 @@ const ReportViewer = ({ report, onBack, error, onRetry, liveTaskId = null }) => 
                        e.preventDefault();
                        openExternal(preview.url);
                      }}
-                     className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                     className="px-3 py-1.5 rounded-2xl border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50">
                     浏览器打开
                   </a>
                   <button onClick={() => setPreview(null)}
-                          className="px-3 py-1.5 rounded-lg bg-gray-800 text-white text-xs font-medium hover:bg-gray-900">
+                          className="px-3 py-1.5 rounded-2xl bg-gray-800 text-white text-xs font-medium hover:bg-gray-900">
                     关闭
                   </button>
                 </div>
@@ -533,7 +533,7 @@ const ReportViewer = ({ report, onBack, error, onRetry, liveTaskId = null }) => 
         {timing && (
           <motion.div
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-            className="report-timing-panel bg-white rounded-xl border border-gray-200 p-6"
+            className="report-timing-panel bg-white rounded-3xl border border-gray-200 p-6"
           >
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
@@ -660,7 +660,7 @@ const ReportViewer = ({ report, onBack, error, onRetry, liveTaskId = null }) => 
               <iframe
                 title={currentTab.label}
                 srcDoc={currentTab.content}
-                className="w-full rounded-lg border border-gray-200 bg-[#f6f6f3]"
+                className="w-full rounded-2xl border border-gray-200 bg-[#f6f6f3]"
                 style={{ height: "78vh" }}
               />
             ) : currentTab.content ? renderMarkdown(currentTab.content) : (

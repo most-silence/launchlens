@@ -171,7 +171,7 @@ function ProcessingStatus({ taskId, onComplete, onCancel, onOpenLiveReport }) {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.05 }}
-                className={`flex items-center space-x-4 p-4 rounded-lg transition-all ${
+                className={`flex items-center space-x-4 p-4 rounded-2xl transition-all ${
                   isCurrent
                     ? 'bg-primary-50 border-2 border-primary-500'
                     : isCompleted
@@ -215,8 +215,7 @@ function ProcessingStatus({ taskId, onComplete, onCancel, onOpenLiveReport }) {
           {isError && (
             <motion.button
               onClick={onCancel}
-              className="px-6 py-3 bg-gray-600 text-white rounded-lg font-semibold hover:bg-gray-700 transition-colors"
-              whileHover={{ scale: 1.05 }}
+              className="px-6 py-3 bg-gray-600 text-white rounded-2xl font-semibold hover:bg-gray-700 transition-colors"
               whileTap={{ scale: 0.95 }}
             >
               返回重试
@@ -225,8 +224,7 @@ function ProcessingStatus({ taskId, onComplete, onCancel, onOpenLiveReport }) {
           {!isError && !isCompleted && onOpenLiveReport && readyReports.length > 0 && (
             <motion.button
               onClick={onOpenLiveReport}
-              className="px-6 py-3 bg-primary-600 text-white rounded-lg font-semibold hover:bg-primary-700 transition-colors flex items-center gap-2"
-              whileHover={{ scale: 1.05 }}
+              className="px-6 py-3 bg-primary-600 text-white rounded-2xl font-semibold hover:bg-primary-700 transition-colors flex items-center gap-2"
               whileTap={{ scale: 0.95 }}
             >
               <FileText className="w-5 h-5" />
@@ -237,7 +235,7 @@ function ProcessingStatus({ taskId, onComplete, onCancel, onOpenLiveReport }) {
 
         {/* 提示信息 */}
         {!isError && !isCompleted && (
-          <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700">
+          <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-2xl text-sm text-blue-700">
             <p className="font-semibold mb-1">💡 处理提示</p>
             <p>处理时间取决于视频长度和内容复杂度，请耐心等待。您可以关闭此页面，稍后在历史记录中查看结果。</p>
           </div>

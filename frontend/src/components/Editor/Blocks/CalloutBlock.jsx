@@ -57,7 +57,7 @@ function CalloutBlock({ attributes, children, element }) {
   return (
     <div
       {...attributes}
-      className={`flex items-start space-x-3 p-4 my-4 rounded-lg border-l-4 ${config.bgColor} ${config.borderColor}`}
+      className={`flex items-start space-x-3 p-4 my-4 rounded-2xl border-l-4 ${config.bgColor} ${config.borderColor}`}
     >
       <div contentEditable={false} className="flex-shrink-0 pt-0.5">
         <Icon className={`w-5 h-5 ${config.iconColor}`} />

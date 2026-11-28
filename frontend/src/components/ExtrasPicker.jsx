@@ -41,7 +41,7 @@ export default function ExtrasPicker() {
             aria-pressed={active}
             onClick={() => toggle(key)}
             title={active ? '点击取消，完成后不生成' : '点击勾选，报告完成后自动生成'}
-            className={`flex items-center space-x-1.5 px-4 py-2 rounded-lg border-2 text-sm font-medium transition ${
+            className={`flex items-center space-x-1.5 px-4 py-2 rounded-2xl border-2 text-sm font-medium transition ${
               active
                 ? 'border-primary-500 bg-primary-50 text-primary-700'
                 : 'border-gray-200 text-gray-500 hover:border-gray-300'

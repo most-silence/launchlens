@@ -296,7 +296,7 @@ function HistoryCard({ item, index, onView, onDelete, onOpenProcessing, onRetry,
                 <button
                   onClick={() => onRetry(item.id)}
                   disabled={retrying}
-                  className="flex-shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-primary-300 text-primary-700 text-xs font-medium hover:bg-primary-50 disabled:opacity-60"
+                  className="flex-shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-2xl border border-primary-300 text-primary-700 text-xs font-medium hover:bg-primary-50 disabled:opacity-60"
                   title="按原任务的输入重新处理（链接重下 / 本地文件重跑）"
                 >
                   {retrying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
@@ -318,7 +318,6 @@ function HistoryCard({ item, index, onView, onDelete, onOpenProcessing, onRetry,
             <motion.button
               onClick={onView}
               className="history-open-button"
-              whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
               title="查看报告"
               aria-label={`查看报告：${item.videoName}`}
@@ -330,7 +329,6 @@ function HistoryCard({ item, index, onView, onDelete, onOpenProcessing, onRetry,
             <motion.button
               onClick={onOpenProcessing}
               className="history-action-button"
-              whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               title="查看处理详情"
             >
@@ -340,7 +338,6 @@ function HistoryCard({ item, index, onView, onDelete, onOpenProcessing, onRetry,
           <motion.button
             onClick={onDelete}
             className="history-delete-button"
-            whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             title="删除记录"
             aria-label={`删除记录：${item.videoName}`}
