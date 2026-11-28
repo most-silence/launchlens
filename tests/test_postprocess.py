@@ -78,19 +78,32 @@ def test_highlights_ppt_layout():
         ]
         with open(os.path.join(d, "slides.json"), "w", encoding="utf-8") as fh:
             json.dump(slides, fh, ensure_ascii=False)
+        from PIL import Image as PILImage
+        os.makedirs(os.path.join(d, "slides"), exist_ok=True)
+        PILImage.new("RGB", (320, 180), "white").save(os.path.join(d, "slides", "s_002.jpg"))
         themes = [{
             "name": "座舱舒适性", "one_line_claim": "零重力座椅",
             "evidence_count": 2, "evidence": [
                 {"type": "slide", "path": "slides/s_002.jpg", "timestamp_text": "00:01:00", "text": "零重力座椅"},
             ],
         }]
-        ppt = export_highlights_ppt(d, themes, [])
+        # 主流程路径：rewrite=False，不调 LLM
+        ppt = export_highlights_ppt(d, themes, [], rewrite=False)
         prs = Presentation(ppt)
         assert len(prs.slides) == 2, len(prs.slides)
         cover_text = " ".join(sh.text_frame.text for sh in prs.slides[0].shapes if sh.has_text_frame)
         assert "阿维塔06TMax先锋版" in cover_text, cover_text
         assert "下探一层" in cover_text, cover_text
         print("PASS highlights PPT layout")
+
+        # 异步增强路径：外部传入 rewrites，图注应使用专业转述
+        ppt2 = export_highlights_ppt(d, themes, [], rewrite=False,
+                                     rewrites=["零重力座椅支持通风加热按摩"])
+        prs2 = Presentation(ppt2)
+        captions = [sh.text_frame.text for s in list(prs2.slides)[1:] for sh in s.shapes
+                    if sh.has_text_frame and '亮点' in sh.text_frame.text]
+        assert any('零重力座椅支持通风加热按摩' in c for c in captions), captions
+        print("PASS highlights external rewrites")
 
 
 def test_pdf_footer():

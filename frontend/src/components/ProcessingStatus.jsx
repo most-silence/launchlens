@@ -3,16 +3,21 @@ import { motion } from 'framer-motion'
 import { Loader2, CheckCircle, XCircle, Clock, FileText } from 'lucide-react'
 import { getTaskStatus } from '../api/videoService'
 
+// 与后端 pipeline 实际上报的 stage 一一对应（见 pipeline.py 的 progress 调用）：
+// preparing_video → asr → generating_outline → extracting_frames → vlm_analysis
+// → generating_report → postprocess → completed
+// 幻灯片抓取在 asr 阶段后台并行，原图报告会在 asr 期间提前就绪。
 const PROCESSING_STAGES = [
+  { key: 'queued', label: '排队等待', icon: '⏳' },
   { key: 'downloading', label: '下载视频', icon: '⬇️' },
   { key: 'uploading', label: '上传视频', icon: '📤' },
-  { key: 'preparing_video', label: '压缩视频', icon: '🎞️' },
-  { key: 'extracting_audio', label: '提取音频', icon: '🎵' },
-  { key: 'asr', label: '语音识别', icon: '🎙️' },
-  { key: 'generating_outline', label: '生成大纲', icon: '📝' },
-  { key: 'extracting_frames', label: '提取关键帧', icon: '🖼️' },
-  { key: 'vlm_analysis', label: 'VLM 分析', icon: '🤖' },
+  { key: 'preparing_video', label: '视频准备（源文件直通）', icon: '🎞️' },
+  { key: 'asr', label: '语音识别 + 幻灯片并行抓取', icon: '🎙️', hint: '原图报告将在此阶段提前就绪' },
+  { key: 'generating_outline', label: '窗口卡片与大纲', icon: '📝' },
+  { key: 'extracting_frames', label: '章节抽帧与去重', icon: '🖼️' },
+  { key: 'vlm_analysis', label: 'VLM 关键帧分析', icon: '🤖' },
   { key: 'generating_report', label: '生成报告', icon: '📄' },
+  { key: 'postprocess', label: '后处理与评估', icon: '🧩', hint: 'OCR / 亮点 PPT / 质量配额评估' },
   { key: 'completed', label: '完成', icon: '✅' }
 ]
 
@@ -183,6 +188,13 @@ function ProcessingStatus({ taskId, onComplete, onCancel, onOpenLiveReport }) {
                   }`}>
                     {stage.label}
                   </p>
+                  {stage.hint && (isCurrent || isCompleted) && (
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      {stage.key === 'asr' && readyReports.includes('slides')
+                        ? '原图报告已就绪，可点击查看'
+                        : stage.hint}
+                    </p>
+                  )}
                 </div>
                 <div>
                   {isCompleted ? (

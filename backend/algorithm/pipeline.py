@@ -309,6 +309,14 @@ def run_full_pipeline(video_path: str, asr_engine=None, education_level: str = N
         except Exception as e:
             logging.warning("评估基线生成失败: %s", e)
 
+        # 亮点专业转述：任务已具备全部产物，异步增强不阻塞完成态。
+        # 失败只写 highlight_rewrite_status.json，不影响报告与任务状态。
+        try:
+            from backend.algorithm.postprocess import start_async_highlight_rewrite
+            start_async_highlight_rewrite(main_output_path)
+        except Exception as e:
+            logging.warning("启动异步亮点转述失败: %s", e)
+
         logging.info(f"\n" + "="*60)
         logging.info(f"处理流程成功完成 - 时间戳: {timestamp}")
         logging.info(f"="*60)

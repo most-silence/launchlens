@@ -412,7 +412,8 @@ def _shorten(text: str, limit: int = 60) -> str:
     return text[:limit] + ("…" if len(text) > limit else "")
 
 
-def export_highlights_ppt(output_dir: str, themes: list, keyframe_metas: list) -> str:
+def export_highlights_ppt(output_dir: str, themes: list, keyframe_metas: list,
+                          rewrite: bool = True, rewrites: list = None) -> str:
     """亮点 PPT：首页配置+亮点下探，后续每主题一页，每张截图配图文声解释。"""
     if not themes:
         return ""
@@ -529,7 +530,12 @@ def export_highlights_ppt(output_dir: str, themes: list, keyframe_metas: list) -
                 "ocr": shot["ocr"], "asr": shot["asr"],
             })
             flat_shots.append(shot)
-    rewritten = rewrite_highlights(rewrite_items)
+    # 优先用外部传入的转述（异步增强场景）；否则按 rewrite 决定是否调 LLM
+    if rewrites is not None:
+        rewritten = list(rewrites) + [""] * max(0, len(rewrite_items) - len(rewrites))
+    else:
+        # rewrite=False 时跳过 LLM，直接用画面文字兜底（主流程快速出 PPT）
+        rewritten = rewrite_highlights(rewrite_items) if rewrite else [""] * len(rewrite_items)
     for shot, hl in zip(flat_shots, rewritten):
         shot["highlight"] = hl or _shorten(shot["ocr"], 48) or _shorten(shot["asr"], 48) or "详见对应原图"
 
@@ -712,7 +718,8 @@ def run_postprocess(output_dir: str, video_path: str = None) -> dict:
         metas = extract_keyframe_ocr(output_dir)
         themes = build_theme_threads(output_dir, metas)
         pdf_path = export_keyframe_pdf(output_dir, metas)
-        ppt_path = export_highlights_ppt(output_dir, themes, metas)
+        # 主流程不调 LLM 转述：PPT 用画面文字兜底秒出，专业转述交给任务结束后的异步增强
+        ppt_path = export_highlights_ppt(output_dir, themes, metas, rewrite=False)
     result = {
         "keyframes_meta": str(Path(output_dir) / "keyframes_meta.json"),
         "theme_threads": str(Path(output_dir) / "theme_threads.json"),
@@ -722,3 +729,67 @@ def run_postprocess(output_dir: str, video_path: str = None) -> dict:
     }
     logging.info("P2 后处理完成: %s", result)
     return result
+
+
+def _async_rewrite_worker(output_dir: str):
+    """后台线程：为亮点 PPT 生成专业转述并重建 PPT。失败只记状态，不影响任务。"""
+    status_path = Path(output_dir) / "highlight_rewrite_status.json"
+    def write_status(state: str, detail: dict = None):
+        payload = {"state": state, "detail": detail or {}}
+        try:
+            status_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+
+    try:
+        write_status("running")
+        themes_path = Path(output_dir) / "theme_threads.json"
+        metas_path = Path(output_dir) / "keyframes_meta.json"
+        asr_index = _load_asr_index(output_dir)
+        themes = json.loads(themes_path.read_text(encoding="utf-8")) if themes_path.exists() else []
+        metas = json.loads(metas_path.read_text(encoding="utf-8")) if metas_path.exists() else []
+
+        items = []
+        for theme in themes:
+            for e in theme.get("evidence", []):
+                if e.get("type") == "slide" and e.get("path"):
+                    items.append({
+                        "theme": theme.get("name", ""),
+                        "ocr": str(e.get("text") or ""),
+                        "asr": _asr_near(asr_index, int(e.get("timestamp_ms") or 0)),
+                    })
+        if not items:
+            write_status("skipped", {"reason": "no slide evidence"})
+            return
+
+        rewritten = rewrite_highlights(items)
+        done = sum(1 for x in rewritten if x)
+        if done == 0:
+            write_status("failed", {"reason": "all rewrites failed", "items": len(items)})
+            return
+
+        # 重建 PPT：直接把转述文案传给渲染函数（顺序与收集时一致）
+        export_highlights_ppt(output_dir, themes, metas, rewrite=False, rewrites=rewritten)
+        write_status("done", {"items": len(items), "rewritten": done})
+        logging.info("异步亮点转述完成：%d/%d 条", done, len(items))
+    except Exception as e:
+        logging.warning("异步亮点转述失败: %s", e, exc_info=True)
+        write_status("failed", {"error": str(e)})
+
+
+def start_async_highlight_rewrite(output_dir: str) -> bool:
+    """任务完成后启动亮点转述异步增强；不阻塞调用方。"""
+    if os.getenv("VIDEO_DEVOUR_ASYNC_REWRITE", "1").lower() not in ("1", "true", "yes"):
+        return False
+    try:
+        import threading
+        t = threading.Thread(
+            target=_async_rewrite_worker, args=(output_dir,),
+            name="highlight-rewrite", daemon=True,
+        )
+        t.start()
+        logging.info("亮点转述异步增强已启动（不阻塞任务完成）")
+        return True
+    except Exception as e:
+        logging.warning("启动异步亮点转述失败: %s", e)
+        return False

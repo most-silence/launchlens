@@ -1578,9 +1578,12 @@ content and state colours remain semantic. */
 .report-export-panel strong { color: #43563c; font-size: 12px; font-weight: 500; }
 .report-export-panel small { color: #939d8a; font-size: 10px; margin-top: 4px; }
 .report-reader { background: #fff; border: 1px solid #e1e6db; border-radius: 14px; box-shadow: 0 3px 12px #31462b03; }
-.report-reader-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 0 23px; border-bottom: 1px solid #e8ede2; }
-.report-tabs { display: flex; gap: 24px; }
-.report-tabs button { display: flex; align-items: center; gap: 7px; padding: 19px 2px 16px; color: #939b8b; font-size: 13px; border-bottom: 2px solid transparent; }
+.report-reader-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 0 23px; border-bottom: 1px solid #e8ede2; }
+.report-reader-toolbar .report-tabs { flex: 1 1 auto; min-width: 0; }
+.report-reader-toolbar .report-style-tools,
+.report-reader-toolbar .report-edit-button { flex: 0 0 auto; margin-left: auto; }
+.report-tabs { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; padding: 6px 0 0; }
+.report-tabs button { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 10px 2px 12px; color: #939b8b; font-size: 13px; white-space: nowrap; border-bottom: 2px solid transparent; }
 .report-tabs button:hover { color: #4e6e43; }
 .report-tabs button[aria-selected="true"] { color: #365b3f; border-bottom-color: #668752; font-weight: 650; }
 .report-edit-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 10px; border: 1px solid #e2e7dc; border-radius: 6px; background: #fbfcf9; font-size: 11px; color: #78876b; }
@@ -1668,9 +1671,9 @@ content and state colours remain semantic. */
   .report-file-tools { width: 100%; justify-content: flex-end; border-top: 1px solid #e4e9de; padding-top: 12px; }
   .report-tool-group:first-child { width: 100%; }
   .report-tool-group:first-child > button { flex: 1; }
-  .report-reader-toolbar { padding: 0 16px 10px; gap: 0; }
-  .report-tabs { gap: 18px; flex: 1 1 100%; }
-  .report-tabs button { flex: 1; justify-content: center; font-size: 12px; }
+  .report-reader-toolbar { padding: 0 16px 10px; gap: 10px; }
+  .report-tabs { gap: 4px 14px; flex: 1 1 100%; flex-wrap: wrap; }
+  .report-tabs button { flex: 0 0 auto; justify-content: flex-start; font-size: 12px; padding: 8px 2px 10px; }
   .report-edit-button { margin-left: auto; margin-top: 10px; }
   .report-content { padding: 24px; }
   .report-prose .prose h1 { font-size: 25px; }
