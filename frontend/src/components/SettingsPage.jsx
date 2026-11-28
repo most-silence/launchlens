@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Settings, Save, Radio, HardDriveDownload, KeyRound, CheckCircle, XCircle, Loader2, GraduationCap, Globe } from 'lucide-react'
+import { ArrowLeft, Settings, Save, Radio, HardDriveDownload, KeyRound, CheckCircle, XCircle, Loader2, GraduationCap, Globe, Plus, Trash2 } from 'lucide-react'
 import { getSettings, updateSettings, testSettings, importCookiesFromBrowser, youtubeEnvCheck } from '../api/settingsService'
 import { captureLogin, isDesktopClient } from '../api/desktopBridge'
 import DirectoryPicker from './DirectoryPicker'
@@ -87,9 +87,11 @@ function SettingsPage() {
         llm_api_key: data.llm_api_key,
         llm_api_url: data.llm_api_url,
         llm_model_type: data.llm_model_type,
+        llm_models: data.llm_models || '',
         vlm_api_key: data.vlm_api_key,
         vlm_api_url: data.vlm_api_url,
         vlm_model_type: data.vlm_model_type,
+        vlm_models: data.vlm_models || '',
         tts_model: data.tts_model || '',
         tts_voice: data.tts_voice || '',
         video_storage_dir: data.video_storage_dir || '',
@@ -289,6 +291,60 @@ function SettingsPage() {
       <div className={`mt-2 flex items-start space-x-2 text-sm ${result.ok ? 'text-green-700' : 'text-red-700'}`}>
         {result.ok ? <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> : <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />}
         <span>{result.message}</span>
+      </div>
+    )
+  }
+
+  // 多模型容错编辑器：按顺序调用，当前模型限流/超时自动切下一个。
+  // value 为 JSON 字符串数组 [{model, api_key, api_url}]，留空则用上方的单模型配置。
+  const ModelListEditor = ({ section, value, onChange }) => {
+    let items = []
+    try { items = JSON.parse(value || '[]') } catch { items = [] }
+    if (!Array.isArray(items)) items = []
+    const commit = (next) => onChange(JSON.stringify(next))
+    const update = (i, field, v) => {
+      const next = items.map((it, idx) => idx === i ? { ...it, [field]: v } : it)
+      commit(next)
+    }
+    return (
+      <div className="md:col-span-2 mt-2">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-semibold text-gray-600">
+            备用模型链（可选，按顺序容错；留空则只用上方单模型）
+          </span>
+          <button type="button"
+            onClick={() => commit([...items, { model: '', api_key: '', api_url: '' }])}
+            className="flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-primary-50 text-primary-700 hover:bg-primary-100 transition">
+            <Plus className="w-3.5 h-3.5" /> 添加模型
+          </button>
+        </div>
+        {items.length === 0 && (
+          <p className="text-xs text-gray-400">未配置备用模型。点击"添加模型"可在主模型失败时自动切换。</p>
+        )}
+        {items.map((it, i) => (
+          <div key={i} className="flex flex-wrap items-end gap-2 p-3 mb-2 rounded-lg bg-gray-50 border border-gray-200">
+            <div className="flex-1 min-w-[160px]">
+              <label className="block text-xs text-gray-500 mb-1">模型 #{i + 1}（必填）</label>
+              <input value={it.model || ''} onChange={(e) => update(i, 'model', e.target.value)}
+                placeholder={section === 'llm' ? 'deepseek-ai/DeepSeek-V3.2' : 'step-5-preview'}
+                className="w-full px-3 py-2 rounded border border-gray-300 text-sm outline-none focus:ring-2 focus:ring-primary-500" />
+            </div>
+            <div className="flex-1 min-w-[140px]">
+              <label className="block text-xs text-gray-500 mb-1">API Key（留空继承主配置）</label>
+              <input type="password" value={it.api_key || ''} onChange={(e) => update(i, 'api_key', e.target.value)}
+                placeholder="继承主配置" className="w-full px-3 py-2 rounded border border-gray-300 text-sm outline-none" />
+            </div>
+            <div className="flex-1 min-w-[180px]">
+              <label className="block text-xs text-gray-500 mb-1">Base URL（留空继承主配置）</label>
+              <input value={it.api_url || ''} onChange={(e) => update(i, 'api_url', e.target.value)}
+                placeholder="继承主配置" className="w-full px-3 py-2 rounded border border-gray-300 text-sm outline-none" />
+            </div>
+            <button type="button" onClick={() => commit(items.filter((_, idx) => idx !== i))}
+              title="移除该模型" className="p-2 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition">
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        ))}
       </div>
     )
   }
@@ -557,6 +613,8 @@ function SettingsPage() {
               </div>
             </div>
           </div>
+          <ModelListEditor section="llm" value={form.llm_models}
+            onChange={(v) => setField('llm_models', v)} />
           <button
             onClick={() => handleTest('llm')}
             disabled={testing.llm}
@@ -614,6 +672,8 @@ function SettingsPage() {
               </div>
             </div>
           </div>
+          <ModelListEditor section="vlm" value={form.vlm_models}
+            onChange={(v) => setField('vlm_models', v)} />
           <button
             onClick={() => handleTest('vlm')}
             disabled={testing.vlm}

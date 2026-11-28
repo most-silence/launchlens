@@ -51,10 +51,15 @@ DEFAULT_SETTINGS = {
     "llm_api_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
     "llm_model_type": "qwen-max",
     "llm_temperature": 0.4,
+    # 多模型容错列表（JSON 数组）：每项 {"model","api_key","api_url"}。
+    # 按顺序调用，当前模型限流/超时则自动切下一个；为空时退回单模型配置。
+    "llm_models": "",
+
     # VLM（OpenAI 兼容接口）
     "vlm_api_key": "",
     "vlm_api_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
     "vlm_model_type": "qwen-vl-max",
+    "vlm_models": "",
     # 默认学习阶段
     "default_education_level": "自由学习",
     # 大纲-文本块匹配策略：
@@ -178,11 +183,16 @@ def update_settings(updates: dict) -> dict:
     """合并更新设置并持久化，返回脱敏后的最新设置"""
     settings = load_settings()
     for key in DEFAULT_SETTINGS:
-        if key in updates and updates[key] not in (None, ""):
-            # 脱敏值（含 ****）不回写，避免把掩码存成真密钥
-            if key in _SECRET_KEYS and "****" in str(updates[key]):
-                continue
-            settings[key] = updates[key]
+        if key not in updates:
+            continue
+        # 多模型列表允许用空字符串清空（用户删掉所有备用模型时）
+        allow_empty = key in ("llm_models", "vlm_models")
+        if updates[key] in (None, "") and not allow_empty:
+            continue
+        # 脱敏值（含 ****）不回写，避免把掩码存成真密钥
+        if key in _SECRET_KEYS and "****" in str(updates[key]):
+            continue
+        settings[key] = updates[key] or ""
     save_settings(settings)
     apply_to_config(settings)
     return get_settings(mask=True)
@@ -202,6 +212,45 @@ def _build_default_config_module() -> types.ModuleType:
     module.VLM_API_URL = "https://ark.cn-beijing.volces.com/api/v3"
     module.VLM_API_KEY = os.getenv("VLM_API_KEY", "")
     return module
+
+
+def parse_model_endpoints(kind: str, settings: dict = None) -> list:
+    """解析多模型容错列表。
+
+    kind: "llm" 或 "vlm"。返回 [{"model","api_key","api_url"}, ...]，
+    未配置或格式错误时返回 []（由调用方回退到单模型配置）。
+    每项的 api_key/api_url 为空时继承主配置。
+    """
+    if settings is None:
+        settings = load_settings()
+    raw = settings.get(f"{kind}_models")
+    if not raw:
+        return []
+    try:
+        items = json.loads(raw) if isinstance(raw, str) else raw
+    except Exception:
+        logging.warning("%s_models 不是合法 JSON，忽略多模型配置", kind)
+        return []
+    if not isinstance(items, list):
+        return []
+
+    prefix = f"{kind}_"
+    default_key = settings.get(prefix + "api_key") or ""
+    default_url = settings.get(prefix + "api_url") or ""
+    default_model = settings.get(prefix + "model_type") or ""
+    endpoints = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        model = str(it.get("model") or "").strip()
+        if not model:
+            continue
+        endpoints.append({
+            "model": model,
+            "api_key": str(it.get("api_key") or default_key or ""),
+            "api_url": str(it.get("api_url") or default_url or ""),
+        })
+    return endpoints
 
 
 def apply_to_config(settings: dict = None):

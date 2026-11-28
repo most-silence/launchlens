@@ -82,24 +82,36 @@ class LLMHandler:
                 model_config_dict={"temperature": config.LLM_TEMPERATURE},
             )
 
-        self.model = _make_model(config.LLM_MODEL_TYPE, config.LLM_API_KEY, config.LLM_API_URL)
-        # 备用模型：主模型持续超时/限流时自动切换（环境变量配置，默认空=不启用）。
-        # 场景固定，主备可跨厂商避免同一限流池。
-        self.backup_model = None
-        self.backup_label = ""
-        backup_type = os.getenv("VIDEO_DEVOUR_LLM_BACKUP_MODEL", "").strip()
-        if backup_type and backup_type != config.LLM_MODEL_TYPE:
+        # 多模型容错列表：优先 settings 里的自定义列表（可增删），
+        # 未配置时用「单模型 + 环境变量备用」组成，兼容旧配置。
+        from backend.algorithm.settings_store import parse_model_endpoints, load_settings
+        endpoints = parse_model_endpoints("llm", load_settings())
+        if not endpoints:
+            endpoints = [{
+                "model": config.LLM_MODEL_TYPE,
+                "api_key": config.LLM_API_KEY,
+                "api_url": config.LLM_API_URL,
+            }]
+            backup_type = os.getenv("VIDEO_DEVOUR_LLM_BACKUP_MODEL", "").strip()
+            if backup_type and backup_type != config.LLM_MODEL_TYPE:
+                endpoints.append({
+                    "model": backup_type,
+                    "api_key": os.getenv("VIDEO_DEVOUR_LLM_BACKUP_API_KEY") or config.LLM_API_KEY,
+                    "api_url": os.getenv("VIDEO_DEVOUR_LLM_BACKUP_API_URL") or config.LLM_API_URL,
+                })
+        self.models = []
+        for ep in endpoints:
             try:
-                self.backup_model = _make_model(
-                    backup_type,
-                    os.getenv("VIDEO_DEVOUR_LLM_BACKUP_API_KEY") or config.LLM_API_KEY,
-                    os.getenv("VIDEO_DEVOUR_LLM_BACKUP_API_URL") or config.LLM_API_URL,
-                )
-                self.backup_label = backup_type
-                logging.info("备用 LLM 已配置: %s", backup_type)
+                m = _make_model(ep["model"], ep["api_key"], ep["api_url"])
+                self.models.append((ep["model"], m))
             except Exception as e:
-                logging.warning("备用 LLM 初始化失败，将不使用备用: %s", e)
-        self._use_backup = False
+                logging.warning("LLM 端点 %s 初始化失败，跳过: %s", ep["model"], e)
+        if not self.models:
+            raise RuntimeError("没有可用的 LLM 模型端点")
+        self.model_index = 0
+        # 兼容旧属性：self.model 指向当前端点
+        self.model = self.models[0][1]
+        logging.info("LLM 模型链（按顺序容错）: %s", [n for n, _ in self.models])
         if education_level is None:
             try:
                 from backend.algorithm.settings_store import load_settings
@@ -111,18 +123,20 @@ class LLMHandler:
 
     def _call_with_retry(self, system_message: str, prompt: str,
                          task_desc: str = "LLM调用") -> str:
-        """带指数退避的 LLM 调用；主模型重试耗尽后自动切换备用模型。
+        """带指数退避的 LLM 调用；按模型链顺序容错。
 
-        一旦切换，本 handler 实例后续调用都走备用，避免反复踩主模型的坑。
+        当前模型重试耗尽后切到下一个；一旦成功，记住该索引，
+        本 handler 后续调用直接从可用模型开始，避免反复踩坏模型。
         """
         last_error = None
-        # 外层循环：第 0 轮用主模型，切换后第 1 轮用备用（最多两轮）
-        for round_idx in range(2):
-            model = self.backup_model if self._use_backup else self.model
+        for idx in range(self.model_index, len(self.models)):
+            name, model = self.models[idx]
             agent = ChatAgent(system_message, model=model, token_limit=999999999)
             for attempt in range(MAX_RETRIES):
                 try:
                     response = agent.step(prompt)
+                    self.model_index = idx   # 成功：记住可用模型
+                    self.model = model
                     return response.msg.content
                 except Exception as e:
                     last_error = e
@@ -138,12 +152,10 @@ class LLMHandler:
                     logging.warning(f"{task_desc} 触发限流/超时，{delay:.1f} 秒后重试 "
                                     f"(第 {attempt + 1}/{MAX_RETRIES - 1} 次): {e}")
                     time.sleep(delay)
-            # 主模型重试耗尽：切备用再试一轮
-            if not self._use_backup and self.backup_model is not None:
-                self._use_backup = True
-                logging.warning(f"{task_desc}：主模型持续失败，切换到备用模型 {self.backup_label}")
-                continue
-            break
+            # 该模型重试耗尽：切下一个
+            if idx + 1 < len(self.models):
+                logging.warning(f"{task_desc}：模型 {name} 持续失败，切换到 {self.models[idx + 1][0]}")
+                self.model_index = idx + 1
         raise last_error
 
     def _generate_llm_prompt(self, chunked_dialogue, chapter_range=None):
