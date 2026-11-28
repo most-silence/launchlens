@@ -5,6 +5,7 @@ This module contains the core pipeline logic for processing videos.
 import logging
 import os
 import json
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
@@ -118,6 +119,7 @@ def _generate_and_match_outline(processed_dialogue: list, main_output_path: str,
     )
     outline_input = processed_dialogue
     chapter_range = None
+    cards = []
 
     if hierarchical and len(processed_dialogue) > 12:
         window_seconds = int(os.getenv("VIDEO_DEVOUR_WINDOW_CARD_SECONDS", "600") or 600)
@@ -140,6 +142,14 @@ def _generate_and_match_outline(processed_dialogue: list, main_output_path: str,
         logging.info("字幕块不足 12 个，分层摘要回退到一次性大纲")
 
     outline = llm.get_outline(outline_input, chapter_range=chapter_range)
+    # LLM 失败时 get_outline 可能返回错误文本而非 Markdown（如「错误：调用 LLM 失败…」）。
+    # 此时用已生成的窗口卡片兜底，避免单点超时毁掉整个长任务。
+    if not outline or not re.search(r"^#{1,6}\s+\S", str(outline), re.MULTILINE):
+        if hierarchical and len(processed_dialogue) > 12 and cards:
+            logging.warning("大纲生成失败（无有效标题），使用 %d 个窗口卡片兜底", len(cards))
+            outline = _fallback_outline_from_cards(cards)
+        else:
+            logging.warning("大纲生成失败且无窗口卡片可兜底")
     outline_handler.save_outline(outline, output_dir=main_output_path)
 
     headings_with_level = outline_handler.parse_headings_from_outline(outline)
@@ -157,6 +167,27 @@ def _generate_and_match_outline(processed_dialogue: list, main_output_path: str,
     else:
         matched_data = matched
     return matched_data, headings_with_level, headings, outline
+
+def _fallback_outline_from_cards(cards: list) -> str:
+    """大纲 LLM 失败时的兜底：用窗口卡片拼一个合法 Markdown 大纲。
+
+    标题用时间范围（稳定可靠，不依赖 LLM），后续章节匹配、详细大纲、
+    各类报告仍可正常生成——总比整个任务中止强。接口恢复后可重新处理覆盖。
+    """
+    def _mmss(ms):
+        s = int((ms or 0) / 1000)
+        return f"{s // 60:02d}:{s % 60:02d}"
+
+    lines = ["# 视频内容要点", ""]
+    for c in cards:
+        start, end = c.get("start_ms"), c.get("end_ms")
+        lines.append(f"## 章节 {int(c.get('window_index', 0)) + 1}（{_mmss(start)}–{_mmss(end)}）")
+        summary = str((c.get("card") or {}).get("summary") or "").strip()
+        if summary:
+            lines.append(summary[:300])
+        lines.append("")
+    return "\n".join(lines)
+
 
 def _background_slide_capture(video_path: str, output_dir: str) -> dict:
     """后台线程入口：抓全部幻灯片 + 导出 PDF，失败不抛出（由调用方读结果）。"""
