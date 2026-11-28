@@ -125,6 +125,17 @@ def test_pdf_footer():
         print("PASS pdf footer")
 
 
+def test_meaningful_text():
+    from backend.algorithm.slide_capture import _meaningful_text
+    assert _meaningful_text('') is False
+    assert _meaningful_text('®') is False
+    assert _meaningful_text('香') is False
+    assert _meaningful_text('29') is True       # 两位数字视为有效（如价格）
+    assert _meaningful_text('零重力座椅') is True
+    assert _meaningful_text('HUAWEI') is True
+    print("PASS meaningful text filter")
+
+
 def test_slide_capture_reuse():
     from backend.algorithm.postprocess import run_slide_capture
     with tempfile.TemporaryDirectory() as d:
@@ -174,6 +185,7 @@ if __name__ == "__main__":
     test_slide_evidence_and_config()
     test_highlights_ppt_layout()
     test_pdf_footer()
+    test_meaningful_text()
     test_slide_capture_reuse()
     test_preview_html()
     test_export_degrades_without_deps()

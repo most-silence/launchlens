@@ -107,10 +107,17 @@ def _ocr_lines(ocr, image_path: str) -> str:
     return "\n".join(str(item[1]).strip() for item in (result or []) if len(item) > 1)
 
 
+def _meaningful_text(text: str) -> bool:
+    """是否有实质文字：中文/字母/数字至少 2 个字符，排除 ®/香/29 等 OCR 噪声。"""
+    tokens = re.findall(r"[\u4e00-\u9fffA-Za-z0-9]", str(text or ""))
+    return len(tokens) >= 2
+
+
 def capture_slides(video_path: str, output_dir: str,
                    full_threshold: float = 0.09, roi_threshold: float = 0.055,
                    min_gap: int = 3, dedup_similarity: float = 0.72,
-                   force_interval: int = 45, near_duplicate_gap: int = 20) -> dict:
+                   force_interval: int = 45, near_duplicate_gap: int = 20,
+                   blank_gap: int = None) -> dict:
     """抓取全部幻灯片。返回统计信息。"""
     from rapidocr_onnxruntime import RapidOCR
 
@@ -133,27 +140,41 @@ def capture_slides(video_path: str, output_dir: str,
     logging.info("幻灯片候选帧 %d 个（变化点 %d + 兜底 %d）",
                  len(candidate_idx), len(points), len(forced))
 
+    # 无实质文字的帧（演讲者人像/过渡画面）默认按较大间隔采样，避免原图报告
+    # 被大量人像页淹没。0 表示完全跳过无文字帧。
+    if blank_gap is None:
+        try:
+            import os
+            blank_gap = int(os.getenv("VIDEO_DEVOUR_SLIDE_BLANK_GAP", "30"))
+        except Exception:
+            blank_gap = 30
+
     ocr = RapidOCR()
     slides = []
     seen_fingerprints = []
     seen_seconds = []
+    blank_seconds = []
     for n, idx in enumerate(candidate_idx, 1):
         frame_path, second = frames[idx]
         text = _ocr_lines(ocr, frame_path)
+        meaningful = _meaningful_text(text)
         fp = _text_fingerprint(text)
-        # 有文字：按文字相似度去重；无文字的纯画面：按时间间隔去重
+        # 无实质文字：跳过或按 blank_gap 稀疏采样（人像页不进原图报告）
+        if not meaningful:
+            if blank_gap <= 0 or any(abs(second - s) < blank_gap for s in blank_seconds):
+                continue
+            blank_seconds.append(second)
+        # 有文字：按文字相似度去重
         duplicate = False
-        if fp and len(fp) >= 4:
+        if meaningful and fp and len(fp) >= 2:
             duplicate = any(
                 _similarity(fp, old) >= dedup_similarity
                 or (_similarity(fp, old) >= 0.55 and abs(second - t) <= near_duplicate_gap)
                 for old, t in zip(seen_fingerprints, seen_seconds)
             )
-        elif any(abs(second - s) < 8 for s in seen_seconds):
-            duplicate = True
         if duplicate:
             continue
-        seen_fingerprints.append(fp if fp and len(fp) >= 4 else f"__frame_{second:.0f}")
+        seen_fingerprints.append(fp if fp and len(fp) >= 2 else f"__frame_{second:.0f}")
         seen_seconds.append(second)
 
         slide_id = f"s_{n:03d}"
@@ -166,16 +187,18 @@ def capture_slides(video_path: str, output_dir: str,
             "timestamp_text": f"{int(second) // 3600:02d}:{int(second) % 3600 // 60:02d}:{int(second) % 60:02d}",
             "path": str(Path("slides") / dest.name),
             "ocr_text": text,
-            "has_text": bool(text.strip()),
+            "has_text": meaningful,
         })
 
     (out / "slides.json").write_text(
         json.dumps(slides, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    logging.info("幻灯片抓取完成：%d 页（有文字 %d 页）",
-                 len(slides), sum(1 for s in slides if s["has_text"]))
-    return {"slides": len(slides), "with_text": sum(1 for s in slides if s["has_text"]),
-            "change_points": len(points), "candidates": len(candidate_idx)}
+    with_text = sum(1 for s in slides if s["has_text"])
+    logging.info("幻灯片抓取完成：%d 页（有实质文字 %d 页，过滤人像/空画面 %d 帧）",
+                 len(slides), with_text, len(candidate_idx) - len(slides))
+    return {"slides": len(slides), "with_text": with_text,
+            "change_points": len(points), "candidates": len(candidate_idx),
+            "blank_gap": blank_gap}
 
 
 def export_pdf_with_footer(output_dir: str, filename: str, items: list,

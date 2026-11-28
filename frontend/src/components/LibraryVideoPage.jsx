@@ -6,12 +6,17 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { mermaidMarkdownComponents } from './MermaidBlock'
 
-const SCOPE_ORDER = ['outline', 'report', 'detailed', 'transcript', 'html', 'quantum', 'wechat', 'xiaohongshu']
+// 报告页专属内容：知识库不单独入库，直接复用 /api/task/{id}/report 保证与报告页一致
+const REPORT_VIEW_SCOPES = ['slides', 'highlights', 'evaluation']
+const SCOPE_ORDER = ['outline', 'report', 'detailed', 'transcript', 'slides', 'highlights', 'evaluation', 'html', 'quantum', 'wechat', 'xiaohongshu']
 const SCOPE_META = {
   outline: { label: '图文大纲', hint: '沿核心观点快速回顾' },
   report: { label: '精简报告', hint: '提炼重点，快速阅读' },
   detailed: { label: '详细报告', hint: '高保真知识手册，上标引用可回溯' },
   transcript: { label: '原文对照', hint: '编号原文 + 逐句翻译，核对主报告引用' },
+  slides: { label: '原图报告', hint: '发布会播放过的全部幻灯片，可下载 PDF', reportView: true },
+  highlights: { label: '亮点报告', hint: '按亮点主题聚合的图片版 PPT 速览', reportView: true },
+  evaluation: { label: '评估基线', hint: '质量指标、配额基线与 4 小时外推', reportView: true },
   html: { label: 'HTML 速读页', hint: '一页速读面板，可导出 PNG / PDF 传播' },
   quantum: { label: '量子速读', hint: '30 秒抓住大意，附可发朋友圈的句子' },
   wechat: { label: '公众号文章', hint: '图文成稿，可直接发布' },
@@ -38,6 +43,7 @@ function LibraryVideoPage() {
   // 按 scope 独立追踪生成状态（scope -> true）。
   // 不能共用一个字符串：那会互相阻塞，导致三个文体只能逐个生成。
   const [generating, setGenerating] = useState({})
+  const [reportViewReady, setReportViewReady] = useState([])
   const [runId, setRunId] = useState(searchParams.get('run') || '')
   const [scope, setScope] = useState(searchParams.get('scope') || '')
   // 已尝试过按需生成的文体（每个版本各一次），避免异常时反复触发生成
@@ -90,6 +96,40 @@ function LibraryVideoPage() {
     }
   }
 
+  // 报告页专属内容：直接复用任务报告 API，保证与报告页完全一致
+  const readReportView = async (run, sc) => {
+    try {
+      const res = await fetch(`/api/task/${run.doc_id}/report`)
+      if (!res.ok) return null
+      const d = await res.json()
+      const field = { slides: 'slides_preview', highlights: 'highlights_preview', evaluation: 'evaluation_md' }[sc]
+      const content = d[field]
+      return typeof content === 'string' && content ? {
+        label: SCOPE_META[sc].label, content,
+        output_dir: d.output_dir, isHtml: sc !== 'evaluation', scope: sc,
+      } : null
+    } catch {
+      return null
+    }
+  }
+
+  // 当前版本有哪些报告页专属内容可用
+  useEffect(() => {
+    if (!activeRun?.doc_id) { setReportViewReady([]); return }
+    let cancelled = false
+    ;(async () => {
+      const res = await fetch(`/api/task/${activeRun.doc_id}/report`).catch(() => null)
+      if (!res || !res.ok || cancelled) { if (!cancelled) setReportViewReady([]); return }
+      const d = await res.json().catch(() => ({}))
+      if (cancelled) return
+      setReportViewReady(REPORT_VIEW_SCOPES.filter((sc) => {
+        const field = { slides: 'slides_preview', highlights: 'highlights_preview', evaluation: 'evaluation_md' }[sc]
+        return !!d[field]
+      }))
+    })()
+    return () => { cancelled = true }
+  }, [activeRun?.doc_id])
+
   const loadVideo = async () => {
     const res = await fetch(`/api/library/video/${encodeURIComponent(videoKey)}`)
     if (!res.ok) {
@@ -128,7 +168,9 @@ function LibraryVideoPage() {
     return video.versions.find((v) => v.run_id === runId) || video.versions[0]
   }, [video, runId])
 
-  const scopeReady = (sc) => !!activeRun?.articles?.some((a) => a.scope === sc)
+  const scopeReady = (sc) => REPORT_VIEW_SCOPES.includes(sc)
+    ? reportViewReady.includes(sc)
+    : !!activeRun?.articles?.some((a) => a.scope === sc)
 
   // 当前文章类型：默认优先「详细报告」。
   // 衍生文体需要先生成，不作为默认项。
@@ -160,13 +202,17 @@ function LibraryVideoPage() {
     setError(null)
     ;(async () => {
       try {
-        // 先直接按当前版本读取：服务端已持久化就直接用，避免把已生成的内容再生成一遍。
-        let data = await readArticle(activeRun, activeScope)
+        // 报告页专属内容直接读任务报告 API；其余走文档库文章接口
+        let data = REPORT_VIEW_SCOPES.includes(activeScope)
+          ? await readReportView(activeRun, activeScope)
+          : await readArticle(activeRun, activeScope)
         if (!data && GENERATABLE.includes(activeScope)) {
           // 三个衍生文体并行生成，只等当前选中的这个（其余后台继续）
           await generateAllStyles(activeRun, activeScope)
           if (!cancelled) await loadVideo()   // 刷新文章清单，让新文体出现
-          data = await readArticle(activeRun, activeScope)
+          data = REPORT_VIEW_SCOPES.includes(activeScope)
+            ? await readReportView(activeRun, activeScope)
+            : await readArticle(activeRun, activeScope)
         }
         if (cancelled) return
         if (!data) throw new Error('内容不存在')
@@ -222,7 +268,16 @@ function LibraryVideoPage() {
             <span>返回文档库</span>
           </button>
           <div className="flex items-center gap-2">
-            {currentQuery && (
+            {(activeScope === 'slides' || activeScope === 'highlights') && activeRun?.doc_id && (
+              <a
+                href={`/api/task/${activeRun.doc_id}/${activeScope}/download`}
+                download="" className="report-tool-button"
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                {activeScope === 'slides' ? '下载原图报告 PDF' : '下载亮点报告 PPT'}
+              </a>
+            )}
+            {!REPORT_VIEW_SCOPES.includes(activeScope) && currentQuery && (
               <>
                 <a href={downloadHref} download="" className="report-tool-button">
                   <Download className="w-3.5 h-3.5" />
@@ -353,17 +408,26 @@ function LibraryVideoPage() {
                   )}
                   {activeRun?.education_level && <span className="library-tag">{activeRun.education_level}</span>}
                 </div>
-                <div className="prose prose-lg max-w-none">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                    components={{
-                      ...mermaidMarkdownComponents,
-                      img: imgOverride(article.output_dir),
-                    }}
-                  >
-                    {article.content}
-                  </ReactMarkdown>
-                </div>
+                {article.isHtml ? (
+                  <iframe
+                    title={article.label}
+                    srcDoc={article.content}
+                    className="w-full rounded-lg border border-gray-200 bg-[#f6f6f3]"
+                    style={{ height: '78vh' }}
+                  />
+                ) : (
+                  <div className="prose prose-lg max-w-none">
+                    <ReactMarkdown
+                      remarkPlugins={[remarkGfm]}
+                      components={{
+                        ...mermaidMarkdownComponents,
+                        img: imgOverride(article.output_dir),
+                      }}
+                    >
+                      {article.content}
+                    </ReactMarkdown>
+                  </div>
+                )}
               </motion.article>
             )}
           </>
