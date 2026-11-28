@@ -71,15 +71,35 @@ class LLMHandler:
         # 超时可配：CAMEL 默认 180s，长视频限流时单次等待过长。
         # 设为 90s（可用 VIDEO_DEVOUR_LLM_TIMEOUT 覆盖），配合外层 4 次退避重试。
         timeout = float(os.getenv("VIDEO_DEVOUR_LLM_TIMEOUT", "90"))
-        self.model = ModelFactory.create(
-            model_platform=ModelPlatformType.OPENAI_COMPATIBLE_MODEL,
-            model_type=config.LLM_MODEL_TYPE,
-            api_key=config.LLM_API_KEY,
-            url=config.LLM_API_URL,
-            timeout=timeout,
-            max_retries=1,  # CAMEL 内部只重试 1 次，退避交给外层统一控制
-            model_config_dict={"temperature": config.LLM_TEMPERATURE},
-        )
+        def _make_model(model_type, api_key, api_url):
+            return ModelFactory.create(
+                model_platform=ModelPlatformType.OPENAI_COMPATIBLE_MODEL,
+                model_type=model_type,
+                api_key=api_key,
+                url=api_url,
+                timeout=timeout,
+                max_retries=1,  # CAMEL 内部只重试 1 次，退避交给外层统一控制
+                model_config_dict={"temperature": config.LLM_TEMPERATURE},
+            )
+
+        self.model = _make_model(config.LLM_MODEL_TYPE, config.LLM_API_KEY, config.LLM_API_URL)
+        # 备用模型：主模型持续超时/限流时自动切换（环境变量配置，默认空=不启用）。
+        # 场景固定，主备可跨厂商避免同一限流池。
+        self.backup_model = None
+        self.backup_label = ""
+        backup_type = os.getenv("VIDEO_DEVOUR_LLM_BACKUP_MODEL", "").strip()
+        if backup_type and backup_type != config.LLM_MODEL_TYPE:
+            try:
+                self.backup_model = _make_model(
+                    backup_type,
+                    os.getenv("VIDEO_DEVOUR_LLM_BACKUP_API_KEY") or config.LLM_API_KEY,
+                    os.getenv("VIDEO_DEVOUR_LLM_BACKUP_API_URL") or config.LLM_API_URL,
+                )
+                self.backup_label = backup_type
+                logging.info("备用 LLM 已配置: %s", backup_type)
+            except Exception as e:
+                logging.warning("备用 LLM 初始化失败，将不使用备用: %s", e)
+        self._use_backup = False
         if education_level is None:
             try:
                 from backend.algorithm.settings_store import load_settings
@@ -89,25 +109,41 @@ class LLMHandler:
         self.education_level = education_level
         self.chapter_starts = None
 
-    def _call_with_retry(self, agent, prompt: str, task_desc: str = "LLM调用") -> str:
-        """
-        带指数退避的 LLM 调用，对限流（429/rate limit）和超时类错误自动重试。
+    def _call_with_retry(self, system_message: str, prompt: str,
+                         task_desc: str = "LLM调用") -> str:
+        """带指数退避的 LLM 调用；主模型重试耗尽后自动切换备用模型。
+
+        一旦切换，本 handler 实例后续调用都走备用，避免反复踩主模型的坑。
         """
         last_error = None
-        for attempt in range(MAX_RETRIES):
-            try:
-                response = agent.step(prompt)
-                return response.msg.content
-            except Exception as e:
-                last_error = e
-                message = str(e).lower()
-                retryable = any(kw in message for kw in ("rate", "429", "timeout", "timed out", "throttl", "overloaded", "500", "502", "503"))
-                if not retryable or attempt == MAX_RETRIES - 1:
-                    raise
-                delay = BASE_RETRY_DELAY * (2 ** attempt) + random.uniform(0, 1)
-                logging.warning(f"{task_desc} 触发限流/超时，{delay:.1f} 秒后重试 "
-                                f"(第 {attempt + 1}/{MAX_RETRIES - 1} 次): {e}")
-                time.sleep(delay)
+        # 外层循环：第 0 轮用主模型，切换后第 1 轮用备用（最多两轮）
+        for round_idx in range(2):
+            model = self.backup_model if self._use_backup else self.model
+            agent = ChatAgent(system_message, model=model, token_limit=999999999)
+            for attempt in range(MAX_RETRIES):
+                try:
+                    response = agent.step(prompt)
+                    return response.msg.content
+                except Exception as e:
+                    last_error = e
+                    message = str(e).lower()
+                    retryable = any(kw in message for kw in (
+                        "rate", "429", "timeout", "timed out", "throttl",
+                        "overloaded", "500", "502", "503"))
+                    if not retryable:
+                        raise
+                    if attempt == MAX_RETRIES - 1:
+                        break
+                    delay = BASE_RETRY_DELAY * (2 ** attempt) + random.uniform(0, 1)
+                    logging.warning(f"{task_desc} 触发限流/超时，{delay:.1f} 秒后重试 "
+                                    f"(第 {attempt + 1}/{MAX_RETRIES - 1} 次): {e}")
+                    time.sleep(delay)
+            # 主模型重试耗尽：切备用再试一轮
+            if not self._use_backup and self.backup_model is not None:
+                self._use_backup = True
+                logging.warning(f"{task_desc}：主模型持续失败，切换到备用模型 {self.backup_label}")
+                continue
+            break
         raise last_error
 
     def _generate_llm_prompt(self, chunked_dialogue, chapter_range=None):
@@ -188,8 +224,7 @@ class LLMHandler:
                                 "无论原始文本是什么语言，一律使用简体中文输出。")
             if self.education_level:
                 assistant_sys_msg += f"目标读者为{self.education_level}学生。"
-            agent = ChatAgent(assistant_sys_msg, model=self.model, token_limit=999999999)
-            response = self._call_with_retry(agent, prompt, "生成大纲")
+            response = self._call_with_retry(assistant_sys_msg, prompt, "生成大纲")
             outline, self.chapter_starts = extract_outline_alignment(response)
             logging.info("LLM 大纲生成成功。")
             return outline
@@ -218,8 +253,7 @@ class LLMHandler:
         logging.info("正在向 LLM 发送通用请求...")
         try:
             system_message = f"{system_message} {CHINESE_OUTPUT_RULE}"
-            agent = ChatAgent(system_message, model=self.model, token_limit=999999999)
-            content = self._call_with_retry(agent, prompt, "通用请求")
+            content = self._call_with_retry(system_message, prompt, "通用请求")
             logging.info("已成功从 LLM 获取响应。")
             return content
         except Exception as e:

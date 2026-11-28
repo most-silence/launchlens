@@ -28,6 +28,12 @@ services:
       # 章节内分段并发 5（原 3）、VLM 选帧并发 5（原 4，10 曾触发 429）
       VIDEO_DEVOUR_NOTES_PARALLEL: "5"
       VIDEO_DEVOUR_VLM_CONCURRENCY: "5"
+      # LLM 主模型在 settings.json 配置（deepseek-ai/DeepSeek-V3.2，实测比 Xing4.1 快2倍且长文本稳定）
+      # 备用模型：主模型持续超时/限流时自动切换，跨厂商避免同一限流池
+      VIDEO_DEVOUR_LLM_BACKUP_MODEL: "zai-org/GLM-5.3-Flash"
+      # 备用可指定独立 key/url（留空则复用主模型配置）
+      # VIDEO_DEVOUR_LLM_BACKUP_API_KEY: ""
+      # VIDEO_DEVOUR_LLM_BACKUP_API_URL: ""
     volumes:
       - ./data:/app/data
     restart: unless-stopped
