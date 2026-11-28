@@ -114,8 +114,18 @@ function SettingsPage() {
     }
   }
 
+  // 用户主动点选的供应商状态（优先于 URL 推断）。
+  // 没有它时，点进预设供应商再点「自定义」会因为 URL 未变而无法切回。
+  const [chosenProvider, setChosenProvider] = useState({ llm: null, vlm: null })
+
   const setField = (key, value) => {
     setForm(prev => ({ ...prev, [key]: value }))
+    // 手动改 URL/模型时，清掉主动选择的供应商，回到按 URL 推断（通常是 custom）
+    if (key === 'llm_api_url' || key === 'llm_model_type' ||
+        key === 'vlm_api_url' || key === 'vlm_model_type') {
+      const section = key.startsWith('llm') ? 'llm' : 'vlm'
+      setChosenProvider(prev => ({ ...prev, [section]: null }))
+    }
     if (key === 'asr_mode' && value === 'offline') checkOffline()
   }
 
@@ -240,8 +250,9 @@ function SettingsPage() {
     }
   }
 
-  // 当前表单 URL 匹配到的供应商（未匹配则为 custom）
+  // 当前供应商：优先用户主动选择，否则按 URL 前缀推断
   const detectProvider = (section) => {
+    if (chosenProvider[section]) return chosenProvider[section]
     const urlKey = section === 'llm' ? 'llm_api_url' : 'vlm_api_url'
     const url = form[urlKey] || ''
     const hit = PROVIDER_PRESETS[section].find(p => url.startsWith(p.url))
@@ -258,6 +269,12 @@ function SettingsPage() {
       if (section === 'vlm' && !form.vlm_api_key) updates.vlm_api_key = form.stepfun_api_key
     }
     setForm(prev => ({ ...prev, ...updates }))
+    setChosenProvider(prev => ({ ...prev, [section]: prov.key }))
+  }
+
+  // 点「自定义」：只切换芯片高亮，保留已填的 key/url/model 供用户手动修改
+  const chooseCustom = (section) => {
+    setChosenProvider(prev => ({ ...prev, [section]: 'custom' }))
   }
 
   const ProviderChips = ({ section }) => {
@@ -277,9 +294,17 @@ function SettingsPage() {
             {prov.label}
           </button>
         ))}
-        <span className={`px-4 py-1.5 rounded-full text-xs font-medium border-2 ${active === 'custom' ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-400'}`}>
+        <button
+          type="button"
+          onClick={() => chooseCustom(section)}
+          className={`px-4 py-1.5 rounded-full text-xs font-medium border-2 transition ${
+            active === 'custom'
+              ? 'border-primary-500 bg-primary-50 text-primary-700'
+              : 'border-gray-200 text-gray-500 hover:border-gray-300 hover:text-gray-700'
+          }`}
+        >
           自定义
-        </span>
+        </button>
       </div>
     )
   }
@@ -313,9 +338,19 @@ function SettingsPage() {
             备用模型链（可选，按顺序容错；留空则只用上方单模型）
           </span>
           <button type="button"
-            onClick={() => commit([...items, { model: '', api_key: '', api_url: '' }])}
+            onClick={() => {
+              // 复刻上一行的供应商配置（key/url），只留空模型名让用户填写。
+              // 第一行没有上一行时，继承上方主配置的 key/url。
+              const prev = items[items.length - 1]
+              const urlField = section === 'llm' ? 'llm_api_url' : 'vlm_api_url'
+              commit([...items, {
+                model: '',
+                api_key: prev ? (prev.api_key || '') : '',
+                api_url: prev ? (prev.api_url || '') : (form[urlField] || ''),
+              }])
+            }}
             className="flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-primary-50 text-primary-700 hover:bg-primary-100 transition">
-            <Plus className="w-3.5 h-3.5" /> 添加模型
+            <Plus className="w-3.5 h-3.5" /> 加一个供应商（复刻上一行）
           </button>
         </div>
         {items.length === 0 && (
