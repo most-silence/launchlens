@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">LaunchLens 焦点透镜图标</title>
+  <desc id="desc">放大镜的镜片中嵌有一个播放三角形，表示聚焦发布会原始画面、抽取结构化情报。</desc>
+  <circle cx="56" cy="58" r="32" fill="none" stroke="#3f342e" stroke-width="11"/>
+  <path d="M46 44 74 58 46 72Z" fill="#df754f" stroke="#df754f" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M80 82 108 110" fill="none" stroke="#3f342e" stroke-width="14" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="220" viewBox="0 0 800 220" role="img" aria-labelledby="title desc">
+  <title id="title">LaunchLens · 焦点透镜</title>
+  <desc id="desc">放大镜中嵌有播放三角形，标志从发布会原始画面中聚焦情报。</desc>
+  <g transform="translate(28 46)">
+    <circle cx="56" cy="58" r="32" fill="none" stroke="#3f342e" stroke-width="11"/>
+    <path d="M46 44 74 58 46 72Z" fill="#df754f" stroke="#df754f" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M80 82 108 110" fill="none" stroke="#3f342e" stroke-width="14" stroke-linecap="round"/>
+  </g>
+  <text x="196" y="116" font-family="'Avenir Next','Segoe UI',Arial,sans-serif" font-size="70" letter-spacing="-2.8" fill="#3f342e"><tspan font-weight="650">Launch</tspan><tspan font-weight="350">Lens</tspan></text>
+  <text x="201" y="158" font-family="'Segoe UI','Microsoft YaHei',sans-serif" font-size="18" font-weight="500" letter-spacing="5" fill="#7d8179">发布会情报工作台</text>
+</svg>
