@@ -354,6 +354,10 @@ def rewrite_highlights(items: list) -> list:
     if not items:
         return []
     out = [""] * len(items)
+    # 接口异常时可直接跳过 LLM 转述，用画面文字兜底，避免后处理整体卡死
+    if os.getenv("VIDEO_DEVOUR_REWRITE_SKIP", "").lower() in ("1", "true", "yes"):
+        logging.info("已禁用亮点专业转述，全部使用画面文字兜底")
+        return out
     batch_size = max(5, int(os.getenv("VIDEO_DEVOUR_REWRITE_BATCH", "20")))
     try:
         from backend.algorithm.llm_handler import LLMHandler
