@@ -113,23 +113,6 @@ function LibraryVideoPage() {
     }
   }
 
-  // 当前版本有哪些报告页专属内容可用
-  useEffect(() => {
-    if (!activeRun?.doc_id) { setReportViewReady([]); return }
-    let cancelled = false
-    ;(async () => {
-      const res = await fetch(`/api/task/${activeRun.doc_id}/report`).catch(() => null)
-      if (!res || !res.ok || cancelled) { if (!cancelled) setReportViewReady([]); return }
-      const d = await res.json().catch(() => ({}))
-      if (cancelled) return
-      setReportViewReady(REPORT_VIEW_SCOPES.filter((sc) => {
-        const field = { slides: 'slides_preview', highlights: 'highlights_preview', evaluation: 'evaluation_md' }[sc]
-        return !!d[field]
-      }))
-    })()
-    return () => { cancelled = true }
-  }, [activeRun?.doc_id])
-
   const loadVideo = async () => {
     const res = await fetch(`/api/library/video/${encodeURIComponent(videoKey)}`)
     if (!res.ok) {
@@ -168,6 +151,23 @@ function LibraryVideoPage() {
     return video.versions.find((v) => v.run_id === runId) || video.versions[0]
   }, [video, runId])
 
+  // 当前版本有哪些报告页专属内容可用（须在 activeRun 定义之后）
+  useEffect(() => {
+    if (!activeRun?.doc_id) { setReportViewReady([]); return }
+    let cancelled = false
+    ;(async () => {
+      const res = await fetch(`/api/task/${activeRun.doc_id}/report`).catch(() => null)
+      if (!res || !res.ok || cancelled) { if (!cancelled) setReportViewReady([]); return }
+      const d = await res.json().catch(() => ({}))
+      if (cancelled) return
+      setReportViewReady(REPORT_VIEW_SCOPES.filter((sc) => {
+        const field = { slides: 'slides_preview', highlights: 'highlights_preview', evaluation: 'evaluation_md' }[sc]
+        return !!d[field]
+      }))
+    })()
+    return () => { cancelled = true }
+  }, [activeRun?.doc_id])
+
   const scopeReady = (sc) => REPORT_VIEW_SCOPES.includes(sc)
     ? reportViewReady.includes(sc)
     : !!activeRun?.articles?.some((a) => a.scope === sc)
@@ -176,7 +176,7 @@ function LibraryVideoPage() {
   // 衍生文体需要先生成，不作为默认项。
   const activeScope = useMemo(() => {
     const ready = SCOPE_ORDER.filter((s) => activeRun?.articles?.some((a) => a.scope === s))
-    if (scope && (ready.includes(scope) || GENERATABLE.includes(scope))) return scope
+    if (scope && (ready.includes(scope) || GENERATABLE.includes(scope) || REPORT_VIEW_SCOPES.includes(scope))) return scope
     return ready.includes('detailed') ? 'detailed' : (ready[0] || '')
   }, [activeRun, scope])
 
