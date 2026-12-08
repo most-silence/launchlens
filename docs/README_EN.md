@@ -24,15 +24,15 @@
 - [🤝 Contributing](#-contributing)
 - [📄 License](#-license)
 
-> 📖 Chinese-only docs: [新功能说明.md](新功能说明.md) (new features) and [运行模式与使用示例.md](运行模式与使用示例.md) (walkthrough with screenshots).
+> 📖 Chinese-only historical docs are kept in the local `docs/` directory and are not tracked in git.
 
 ## 🎯 Introduction
 
-**VideoDevour** focuses on extracting structured reports from videos. It automates the whole pipeline from a raw video to a high-quality illustrated report.
+**LaunchLens** is a launch intelligence workbench. It turns launch-event videos into structured vehicle/spec intelligence with traceable sources. This project is a **downstream fork of VideoDevour**: it keeps the upstream parsing pipeline as a capability baseline but evolves independently toward launch intelligence.
 
-### 💡 Why VideoDevour
-> **"Devour a video, output a report."**
-> Fully "digest" any video: extract the spoken content and key visuals, and generate a high-quality report containing a text outline, keyframe images, and video clips.
+### 💡 Why LaunchLens
+> **"Focus on what matters in a launch."**
+> Extract spoken content and key visuals, then turn key specs into comparable, traceable, accumulating intelligence. The use cases below describe the inherited upstream capability baseline.
 
 ### 🎯 Use Cases
 - 📚 **Study notes**: Turn online courses or tutorials into chaptered, illustrated notes with transcripts.
@@ -103,7 +103,7 @@ python3 .agents/skills/videodevour/scripts/devour.py report --latest
 ## 🖼️ Screenshots
 
 All screenshots come from a full run on the Bilibili video [Andrew Ng's Agentic AI course, part 1](https://www.bilibili.com/video/BV1DfrdByE2H)
-(see [docs/运行模式与使用示例.md](运行模式与使用示例.md) for the complete illustrated walkthrough; the page is in Chinese).
+(the complete illustrated walkthrough is kept locally in `docs/` and is not tracked in git).
 
 **Paste a Bilibili/YouTube link, preview in an embedded player, one-click download & process:**
 
@@ -202,7 +202,7 @@ Channels resolution relies on a logged-in Tencent Yuanbao ([yuanbao.tencent.com]
 1. Open [yuanbao.tencent.com](https://yuanbao.tencent.com) in a browser and sign in (WeChat scan works).
 2. Press `F12` to open developer tools → **Network** tab → refresh the page.
 3. Click any request to `yuanbao.tencent.com` → copy the **full** value of the `Cookie:` field under Request Headers.
-4. Open the VideoDevour settings console (⚙ floating button on any page) → "WeChat Channels" → paste into **Yuanbao Cookie** → save.
+4. Open the LaunchLens settings console (⚙ floating button on any page) → "WeChat Channels" → paste into **Yuanbao Cookie** → save.
 
 Without the web UI (either one):
 

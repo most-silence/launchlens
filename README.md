@@ -28,11 +28,13 @@
 - [🤝 贡献指南](#-贡献指南)
 - [📄 许可证](#-许可证)
 
-> 📖 历史能力说明：[docs/新功能说明.md](docs/新功能说明.md)、[docs/运行模式与使用示例.md](docs/运行模式与使用示例.md)。
+> 📖 历史能力说明、运行示例与规划文档仅保留在本地工作目录，不纳入 git。
 
 ## 🎯 项目简介
 
 **LaunchLens** 是发布会情报工作台。它把一场发布会的画面、演示与口播，经过逐帧理解与参数抽取，转化为**可比较、可追溯、可积累**的情报资产。
+
+本项目基于 [VideoDevour](https://github.com/datawhalechina/video-devour) 改造，作为其**下游分支**独立演进：保留上游的解析流水线作为能力底座，产品方向聚焦发布会情报化，不再跟随上游的通用视频知识化路线。
 
 ### 💡 核心价值
 > **看清发布会，看清它留下的情报。**<br/>
@@ -155,7 +157,7 @@ python3 .agents/skills/videodevour/scripts/devour.py library search "关键词" 
 ## 🖼️ 系统预览
 
 以下截图来自一次完整运行：以 B站视频 [吴恩达 Agentic AI 课程 p1](https://www.bilibili.com/video/BV1DfrdByE2H) 为例
-（完整图文流程见 [docs/运行模式与使用示例.md](docs/运行模式与使用示例.md)）。
+（完整图文流程文档仅保留在本地，不纳入 git）。
 
 **粘贴 B站 / YouTube 链接，内嵌播放器在线预览，一键下载处理：**
 
@@ -181,15 +183,14 @@ python3 .agents/skills/videodevour/scripts/devour.py library search "关键词" 
 
 ![知识图谱](docs/images/10-知识图谱.png)
 
-> 更多截图（首页 / 设置控制台 / 上传页 / 精简报告）见 [docs/运行模式与使用示例.md](docs/运行模式与使用示例.md)。
+> 更多截图（首页 / 设置控制台 / 上传页 / 精简报告）见本地 `docs/` 目录，该目录下的写作类文档不纳入 git。
 
 ## 🖥️ Windows 桌面客户端
 
 不熟悉命令行也没关系：LaunchLens 提供 Windows 桌面客户端，双击即可使用，
 无需安装 Python、Node 或任何依赖。启动后是一个独立窗口，所有功能都在界面里完成。
 
-**完整的分步图文教程（含每步截图与常见问题）见
-[docs/Windows客户端使用指南.md](docs/Windows客户端使用指南.md)。**
+**完整的分步图文教程（含每步截图与常见问题）见本地 `docs/Windows客户端使用指南.md`，该文件不纳入 git。**
 
 五步上手：
 
@@ -419,8 +420,8 @@ video-devour/
 │   ├── package.json             # 前端依赖配置
 │   └── vite.config.js           # Vite 构建配置
 ├── 📁 .agents/skills/videodevour/  # Agent Skill（跨 agent 通用入口）
-├── 📁 docs/                     # 功能说明与使用示例文档
-├── 📁 output/                   # 处理结果输出目录（运行时生成）
+├── 📁 docs/                     # 项目 README 翻译与截图（写作类文档仅本地保留）
+├── 📁 output/                   # 处理结果输出目录（运行时生成，不入库）
 ├── 📁 models/                   # (可选) 本地 ASR 模型文件
 ├── 📁 brand/                    # LaunchLens 品牌资产（矢量/高清 PNG/预览页）
 ├── 📄 pyproject.toml            # uv 项目配置（Python ≥3.12）

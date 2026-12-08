@@ -1,7 +1,7 @@
-# VideoDevour 桌面客户端
+# LaunchLens 桌面客户端
 
 桌面壳（pywebview）+ 本地 FastAPI 后端（PyInstaller onedir）的客户端形态。
-设计依据与阶段规划见 [../planning/桌面客户端化方案.md](../planning/桌面客户端化方案.md)。
+设计依据与阶段规划见本地 `../planning/桌面客户端化方案.md`（不纳入 git）。
 
 ## 当前形态：轻量包
 

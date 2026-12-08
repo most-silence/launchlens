@@ -55,3 +55,18 @@ desktop/assets/VideoDevour.iconset/
 # 前端构建临时产物
 frontend/dist-old/
 frontend/vite.config.js.timestamp-*.mjs
+
+# 写作/说明/规划产物：仅本地保留，不纳入 git
+docs/新功能说明.md
+docs/运行模式与使用示例.md
+docs/Windows客户端使用指南.md
+planning/
+frontend/docs/
+mcp_server/MCP测试报告.md
+mcp_server/MCP测试案例一览.md
+desktop/release/README-测试说明.md
+.agents/skills/videodevour-desktop/README.md
+
+# 运行时输出与模型锁文件
+.lock/
+output/
