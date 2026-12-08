@@ -4506,7 +4506,7 @@ wheels = [
 ]
 
 [[package]]
-name = "video-devour"
+name = "launchlens"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
