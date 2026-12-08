@@ -24,10 +24,10 @@ export default function AppShell({ children }) {
         <div className="nav-caption">工作空间</div>
         <nav className="workspace-nav" aria-label="主导航">{navigation.map(({ to, label, icon: Icon, end }) => <NavLink key={to} to={to} end={end} aria-label={label} title={label} className={({ isActive }) => `nav-item ${isActive || (to === '/history' && ['report', 'processing', 'editor'].includes(section)) ? 'is-active' : ''}`}><Icon size={18} /><span>{label}</span></NavLink>)}</nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-note"><span className="note-line" /><p>少一点反复观看，<br />多一点真正理解。</p><span>WATCH. LEARN. KEEP.</span></div>
+          <div className="sidebar-note"><span className="note-line" /><p>少一点反复观看，<br />多一点真正理解。</p><span>FOCUS. EXTRACT. COMPARE.</span></div>
           <NavLink aria-label="偏好设置" title="偏好设置" to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'is-active' : ''}`}><Settings size={18} /><span>偏好设置</span></NavLink>
-          <a className="nav-item" href="https://github.com/datawhalechina/video-devour" target="_blank" rel="noreferrer"><BookOpen size={18} /><span>项目文档</span><ArrowUpRight size={14} /></a>
-          <div className="workspace-identity"><span>V</span><div>个人工作空间<small>LaunchLens · 自托管</small></div></div>
+          <a className="nav-item" href="https://github.com/datawhalechina/video-devour" target="_blank" rel="noreferrer"><BookOpen size={18} /><span>上游开源项目</span><ArrowUpRight size={14} /></a>
+          <div className="workspace-identity"><span>L</span><div>个人工作空间<small>LaunchLens · 自托管</small></div></div>
         </div>
       </aside>
       <div className={`app-body ${section.startsWith('editor') ? 'editor-workspace' : ''}`}>

@@ -1,7 +1,7 @@
 {
-  "name": "video-devour",
+  "name": "launchlens",
   "version": "1.0.0",
-  "description": "Video processing and analysis tool",
+  "description": "LaunchLens - 发布会情报工作台",
   "main": "videodevour.py",
   "scripts": {
     "start": "python videodevour.py",

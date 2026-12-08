@@ -1,12 +1,14 @@
-# 🍽️ VideoDevour | Turn Any Video into an Illustrated Report
+# LaunchLens | Launch Intelligence Workbench
 
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](../LICENSE)
 
 **Language / 语言 / 言語**: [简体中文](../README.md) · [English](README_EN.md) · [日本語](README_JA.md)
 
-> 🎯 **Core idea**: Devour the video, output an illustrated report!
-> 🚀 An intelligent video analysis tool built on ASR + VLM. It "devours" any video and produces a structured report with keyframe images, content outline, and video clips.
+> **Current positioning**: LaunchLens turns launch-event videos into structured vehicle/spec intelligence, with competitor benchmarking on features, performance and configuration, plus fast visualization. A knowledge base is intended to be exposed later over MCP.
+> **Naming note**: the directory name `video-devour`, `VIDEO_DEVOUR_*` variables and `backend.devour` modules are legacy technical identifiers kept for compatibility. All user-facing product naming is LaunchLens.
+
+> 📌 **Status (2026-12-08)**: clean `main` at `478ae71`; history and generated outputs cleared, `settings.json` kept. See [`CODEBUDDY.md`](../CODEBUDDY.md) for startup and development handoff. The sections below describe the inherited parsing pipeline that remains the capability baseline.
 
 ## 📋 Table of Contents
 

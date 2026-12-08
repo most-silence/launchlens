@@ -1,12 +1,14 @@
-# 🍽️ VideoDevour | 動画を知識レポートに変換するツール
+# LaunchLens | 発表会インテリジェンス・ワークベンチ
 
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](../LICENSE)
 
 **Language / 语言 / 言語**: [简体中文](../README.md) · [English](README_EN.md) · [日本語](README_JA.md)
 
-> 🎯 **コンセプト**：動画を「食べ」て、図表入りのレポートを出力する！
-> 🚀 ASR + VLM 技術ベースのインテリジェント動画分析ツール。あらゆる動画を「消化」し、キーフレーム画像・内容サマリー・動画クリップを含む構造化レポートを生成します。
+> **現在の位置づけ**：発表会動画を入口に、車種・パラメータ情報を構造化して蓄積し、機能・性能・構成の競合比較と高速な可視化を支援します。将来的には MCP 経由でナレッジベースを公開する予定です。
+> **命名について**：ディレクトリ名 `video-devour`、`VIDEO_DEVOUR_*` 環境変数、`backend.devour` は互換性のため残した技術識別子です。ユーザー向け名称はすべて LaunchLens です。
+
+> 📌 **状態（2026-12-08）**：`main` は `478ae71` でクリーン。履歴と生成物は消去済み、`settings.json` は保持。起動方法と開発引き継ぎは [`CODEBUDDY.md`](../CODEBUDDY.md) を参照。以下は既存の解析パイプライン（能力ベースライン）の説明です。
 
 ## 📋 目次
 
