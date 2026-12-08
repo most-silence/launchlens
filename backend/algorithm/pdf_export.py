@@ -299,7 +299,7 @@ def markdown_to_pdf(md_text, title="", base_dir=None, extra_roots=()):
             if m and len(m.group(1)) == 1:
                 title = m.group(2).strip()
                 break
-    title = title or "VideoDevour 报告"
+    title = title or "LaunchLens 报告"
 
     roots = [Path(r) for r in extra_roots]
 
@@ -373,7 +373,7 @@ def markdown_to_pdf(md_text, title="", base_dir=None, extra_roots=()):
     doc = SimpleDocTemplate(
         buf, pagesize=A4, leftMargin=MARGIN_X, rightMargin=MARGIN_X,
         topMargin=MARGIN_Y, bottomMargin=MARGIN_Y,
-        title=title, author="VideoDevour",
+        title=title, author="LaunchLens",
     )
 
     def _footer(canvas, doc_):

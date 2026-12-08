@@ -49,7 +49,7 @@ import sys
 from pathlib import Path
 
 FALLBACK_HOME = os.environ.get(
-    "VIDEO_DEVOUR_HOME", "/Volumes/拓展/workspace/videodevour/video-devour"
+    "VIDEO_DEVOUR_HOME", "/Volumes/拓展/workspace/launchlens"
 )
 
 

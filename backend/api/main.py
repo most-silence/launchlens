@@ -41,8 +41,8 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 
 # 创建FastAPI应用
 app = FastAPI(
-    title="VideoDevour API",
-    description="视频处理和分析服务",
+    title="LaunchLens API",
+    description="发布会情报解析服务",
     version="1.0.0"
 )
 asr_engine = None
@@ -286,7 +286,7 @@ async def root():
     if FRONTEND_DIST:
         return FileResponse(str(FRONTEND_DIST / "index.html"))
     return {
-        "message": "VideoDevour API is running",
+        "message": "LaunchLens API is running",
         "version": "1.0.0",
         "docs": "/docs"
     }

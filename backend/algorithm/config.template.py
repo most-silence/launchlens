@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# VideoDevour 配置模板
+# LaunchLens 配置模板
 #
 # 使用方法：
 #   cp config.template.py config.py

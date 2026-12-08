@@ -8,9 +8,9 @@
 > **当前定位**：以发布会视频为情报入口，沉淀结构化车型/参数数据，支持竞品功能、性能、配置对标与快速可视化；后续可通过 MCP 对外暴露知识库。
 > **品牌符号**：放大镜中的播放键——播放键是发布会源头，镜片是聚焦/抽帧/取证，手柄代表由人决定看向哪里。品牌资产见 [`brand/`](brand/index.html)。
 
-> ⚠️ **命名约定**：目录名 `video-devour`、环境变量 `VIDEO_DEVOUR_*`、模块名 `backend.devour`、MCP 文件名等是历史技术标识符，为保持运行兼容而保留；用户可见名称与文档一律使用 **LaunchLens**。
+> ⚠️ **命名约定**：仓库/目录名为 `launchlens`；环境变量 `VIDEO_DEVOUR_*`、模块名 `backend.devour`、MCP 文件名等是历史技术标识符，为保持运行兼容而保留；用户可见名称与文档一律使用 **LaunchLens**。
 
-> 📌 **状态（2026-12-08）**：`main` 分支干净，最新提交 `478ae71`；历史任务与输出已清空，`settings.json` 保留。Docker 守护进程未启动时生产服务不可用，启动方式见仓库外的 [CODEBUDDY.md](../CODEBUDDY.md)。
+> 📌 **状态（2026-12-08）**：`main` 分支干净，提交号以 `git log -1` 为准；历史任务与输出已清空，`settings.json` 保留。Docker 守护进程未启动时生产服务不可用，启动方式见仓库外的 [CODEBUDDY.md](../CODEBUDDY.md)。
 
 ## 📋 目录
 
@@ -229,8 +229,8 @@ python3 .agents/skills/videodevour/scripts/devour.py library search "关键词" 
 
 ```bash
 # 1. 克隆项目
-git clone https://github.com/datawhalechina/video-devour.git
-cd video-devour
+git clone https://github.com/most-silence/launchlens.git
+cd launchlens
 
 # 2. 安装依赖（推荐 uv，自动创建 .venv 并按 uv.lock 精确安装）
 uv sync
@@ -382,7 +382,7 @@ python backend/algorithm/main.py "uploads/demo.mp4"
 ## 🏗️ 项目结构
 
 ```
-video-devour/
+launchlens/
 ├── 📁 backend/
 │   ├── 📁 algorithm/            # 核心处理算法和流程
 │   │   ├── pipeline.py          # 端到端完整处理流程
