@@ -2,7 +2,7 @@
 
 基于 React + Vite 构建的 **LaunchLens 发布会情报工作台**前端界面。
 
-> 本文件描述前端工程结构；当前产品定位、后续开发入口见仓库根目录 [`CODEBUDDY.md`](../CODEBUDDY.md)。目录名与环境变量中的 `video-devour` / `VIDEO_DEVOUR_*` 是历史技术标识符，保持不变。
+> 本文件描述前端工程结构；当前产品定位、后续开发入口见仓库外的 [`CODEBUDDY.md`](../../CODEBUDDY.md)。目录名与环境变量中的 `video-devour` / `VIDEO_DEVOUR_*` 是历史技术标识符，保持不变。
 
 ## ✨ 功能特性
 

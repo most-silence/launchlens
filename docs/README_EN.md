@@ -8,7 +8,7 @@
 > **Current positioning**: LaunchLens turns launch-event videos into structured vehicle/spec intelligence, with competitor benchmarking on features, performance and configuration, plus fast visualization. A knowledge base is intended to be exposed later over MCP.
 > **Naming note**: the directory name `video-devour`, `VIDEO_DEVOUR_*` variables and `backend.devour` modules are legacy technical identifiers kept for compatibility. All user-facing product naming is LaunchLens.
 
-> 📌 **Status (2026-12-08)**: clean `main` at `478ae71`; history and generated outputs cleared, `settings.json` kept. See [`CODEBUDDY.md`](../CODEBUDDY.md) for startup and development handoff. The sections below describe the inherited parsing pipeline that remains the capability baseline.
+> 📌 **Status (2026-12-08)**: clean `main` at `478ae71`; history and generated outputs cleared, `settings.json` kept. See [`CODEBUDDY.md`](../../CODEBUDDY.md) for startup and development handoff. The sections below describe the inherited parsing pipeline that remains the capability baseline.
 
 ## 📋 Table of Contents
 

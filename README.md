@@ -10,7 +10,7 @@
 
 > ⚠️ **命名约定**：目录名 `video-devour`、环境变量 `VIDEO_DEVOUR_*`、模块名 `backend.devour`、MCP 文件名等是历史技术标识符，为保持运行兼容而保留；用户可见名称与文档一律使用 **LaunchLens**。
 
-> 📌 **状态（2026-12-08）**：`main` 分支干净，最新提交 `478ae71`；历史任务与输出已清空，`settings.json` 保留。Docker 守护进程未启动时生产服务不可用，启动方式见 [CODEBUDDY.md](CODEBUDDY.md)。
+> 📌 **状态（2026-12-08）**：`main` 分支干净，最新提交 `478ae71`；历史任务与输出已清空，`settings.json` 保留。Docker 守护进程未启动时生产服务不可用，启动方式见仓库外的 [CODEBUDDY.md](../CODEBUDDY.md)。
 
 ## 📋 目录
 
@@ -423,17 +423,17 @@ video-devour/
 ├── 📁 output/                   # 处理结果输出目录（运行时生成）
 ├── 📁 models/                   # (可选) 本地 ASR 模型文件
 ├── 📁 brand/                    # LaunchLens 品牌资产（矢量/高清 PNG/预览页）
-├── 📄 CODEBUDDY.md              # CodeBuddy 后续开发交接说明
 ├── 📄 pyproject.toml            # uv 项目配置（Python ≥3.12）
 ├── 📄 requirements.txt          # pip 依赖（与 pyproject 等价）
 └── 📄 README.md                 # 项目文档
 ```
 
 > 仓库外的 `../调研/` 存放发布会情报化转型、业务/技术架构重构、AutoInsight 与 WeKnora 等调研材料，是后续产品设计的依据。
+> 仓库外的 `../CODEBUDDY.md` 是 CodeBuddy 开发交接说明，**不纳入 git 跟踪**。
 
 ## 🧭 后续开发入口
 
-后续使用 CodeBuddy 做专门开发时，请先读 [`CODEBUDDY.md`](CODEBUDDY.md)。其中记录了：
+后续使用 CodeBuddy 做专门开发时，请先读仓库外的 [`CODEBUDDY.md`](../CODEBUDDY.md)。其中记录了：
 
 - 当前产品定义、能力边界与已决策事项（含 WeKnora 取舍）；
 - 启动/构建命令、目录职责与命名约定；
